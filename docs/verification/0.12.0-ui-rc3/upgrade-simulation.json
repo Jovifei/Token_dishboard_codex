@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "kind": "synthetic full 34-file upgrade and rollback",
+  "actual_installation_touched": false,
+  "user_data_read": false,
+  "version": "0.12.0-ui-rc3",
+  "file_count": 34,
+  "failure_after": 17,
+  "rollback_files_verified": 34,
+  "backup_files_verified_per_backup": 34,
+  "manifest_verified": true,
+  "data_sentinels_preserved": 3,
+  "frozen_source_manifest_sha256": "7a3604d3ab20512e967c06d211fa35773c16ef8e872b26f93d2d14a569fa2eb9",
+  "upgrade_helper_sha256": "ab255989814151f91014580c1f1f0e27bda7785b8e1e2d539a3a3d62b2f77f6c",
+  "old_manifest_sha256": "373641d50ac0748ecb2ac01be609c7f892e7e4e18a7a18412ed5fb4b92c7ce65",
+  "simulated_result": {
+    "status": "installed",
+    "files": 34,
+    "version": "0.12.0-ui-rc3",
+    "manifest_sha256": "fefdf915ef20234a662b7b75c0da56204060babafbc91626e9a371b19d3ad2f2"
+  },
+  "not_verified": [
+    "actual installation",
+    "actual process race",
+    "shortcut behavior",
+    "system interruption or power failure"
+  ]
+}

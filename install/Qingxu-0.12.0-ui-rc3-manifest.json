@@ -1,0 +1,33 @@
+{
+  "version": "0.12.0-ui-rc3",
+  "platform": "Windows x64",
+  "build_id": "windows-local-20261129-publish-v6",
+  "source_commit": "b7f35db0a5285f96e42b4d3d277ba4f85cca98e6",
+  "source_identity": "All tested Python/entry and official runner bytes match this commit",
+  "pr": "https://github.com/Jovifei/Token_dishboard_codex/pull/4",
+  "tag": "v0.12.0-ui-rc3",
+  "zip": "Qingxu-0.12.0-ui-rc3-Windows-x64.zip",
+  "zip_sha256": "d1cec1f3c6a8cb46f7250023392549cff2881254aa70c7e837d8af7a954fc5cc",
+  "exe_in_zip": "轻续.exe",
+  "exe_sha256": "63e6f71ab3014faa4892c2daec5dca782428e1c2e334c4679373f8da17f4bf28",
+  "windows_tests": {
+    "official_baseline": 524,
+    "affected_groups_rerun": 108,
+    "distinct_tests": 525,
+    "permission_skips": 5,
+    "elevated_same_source_passed": 5,
+    "failures": 0,
+    "method": "completed baseline plus complete affected groups; see final evidence"
+  },
+  "frozen_project_modules_verified": 26,
+  "frozen_entry_verified": true,
+  "desktop_program_files_matched": 34,
+  "desktop_data_files_preserved": 14,
+  "not_verified": [
+    "Actual OS 100% and 200% scale",
+    "Isolated authenticated real Codex continuation",
+    "Live provider billing reconciliation"
+  ],
+  "tag_policy": "Tag the main merge commit after PR checks; source_commit is the fixed application source.",
+  "source_manifest_sha256": "4dcb35c217443c763b09fb383ed53011aa847e3380be261f9318d4ae8e6a4388"
+}

@@ -1,0 +1,27 @@
+{
+  "scope": [
+    "ui_controls.py",
+    "ui_date_range.py",
+    "ui_billing.py",
+    "test_usage_stats_ui.py"
+  ],
+  "method": "independent read-only review; no GUI or test execution by reviewer",
+  "initial_blocker": "anchor hidden during deferred show could leave orphan grab/focus",
+  "resolution": "record initial anchor visibility; close on relevant Unmap; recheck visibility before show and before focus/grab",
+  "additional_regressions": [
+    "test_hidden_anchor_before_show_does_not_leave_popup_or_grab",
+    "test_hidden_anchor_before_focus_does_not_leave_popup_or_grab"
+  ],
+  "review_result": "no confirmed new blocker after correction",
+  "limitations": [
+    "dynamic theme/font changes are outside current fixed-theme UI",
+    "real OS scaling and independent Codex login remain deferred",
+    "visual capture output remains unreliable for frameless date popup"
+  ],
+  "source_sha256": {
+    "ui_controls.py": "e8c839f628aa539472944a2f81b29417c077bd79c8e6cc6bf5aa1097763df1c9",
+    "ui_date_range.py": "0d09a54d91e28d9031c8d7588121de372da6d83449732d981bda3f3fb1ef9ae9",
+    "ui_billing.py": "63168e99c6af7518e2c7b0f292e8e6a50dfdb01bae0c4176df089d900f1df7fc",
+    "test_usage_stats_ui.py": "6b22b960fc4a711c1871f5fdd2dcbf7e24104a80b076216cca43fdb8c975b89a"
+  }
+}

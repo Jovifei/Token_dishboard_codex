@@ -4,6 +4,7 @@ The GUI does not send messages to Codex or assume its focused conversation.
 I/O runs on one bounded worker; its results are discarded after a source switch.
 """
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import os
@@ -43,6 +44,29 @@ def final_models(parsed, selection):
 
 
 DEFAULT_CHOICE = "使用默认"
+
+
+def compact_today_cost(text):
+    """Abbreviate a large sidebar estimate without losing the original value."""
+    if not text.startswith("今日 $"):
+        return text
+    raw = text.removeprefix("今日 $")
+    marker = "*" if raw.endswith("*") else ""
+    try:
+        amount = Decimal(raw.removesuffix("*").replace(",", ""))
+        if not amount.is_finite() or amount < 1000:
+            return text
+        for divisor, unit in ((Decimal("1e12"), "T"), (Decimal("1e9"), "B"),
+                              (Decimal("1e6"), "M"), (Decimal("1e3"), "K")):
+            if amount >= divisor:
+                scaled = amount / divisor
+                short = (f"{amount:.1E}" if amount >= Decimal("1e15") else
+                         (f"{scaled:.0f}" if scaled >= 100 else
+                          f"{scaled:.1f}".rstrip("0").rstrip(".")) + unit)
+                return "今日≈$" + short + marker
+    except InvalidOperation:
+        pass
+    return text
 
 
 class Workbench(App):
@@ -163,10 +187,11 @@ class Workbench(App):
         BrandMark(brand_row, size=34, background=SIDEBAR).pack(side="left", padx=(0, 7))
         tk.Label(brand_row, text="轻续", bg=SIDEBAR, fg=INK,
                  font=(self.font_family, 17, "bold"), anchor="w").pack(side="left")
-        ttk.Label(side, text="QINGXU  /  本地工作台", style="SideSection.TLabel").pack(anchor="w", padx=5, pady=(0, 26))
+        ttk.Label(side, text="本地工作台", style="SideSection.TLabel").pack(anchor="w", padx=5, pady=(0, 26))
         ttk.Label(side, text="工作空间", style="SideSection.TLabel").pack(anchor="w", padx=9, pady=(0, 9))
         self.nav = {}
         self.today_cost = tk.StringVar(self.root, value="今日 —")
+        self.today_cost_full = tk.StringVar(self.root, value="今日 —")
 
         def add_navigation(key, label, side_mode="top"):
             button = ttk.Button(side, text=label, style="Sidebar.Ghost.TButton",
@@ -174,18 +199,27 @@ class Workbench(App):
             button.pack(side=side_mode, fill="x", pady=4)
             self.nav[key] = button
 
-        for key, label in (("usage", "当前会话"), ("statistics", "用量与费用"), ("handoff", "会话接续")):
+        for key, label in (("handoff", "会话接续"), ("usage", "用量概览"), ("statistics", "用量统计")):
             add_navigation(key, label)
         self.floating_button = ttk.Button(side, text="打开悬浮监测", style="Outline.TButton",
                                           command=lambda: self.floating.show())
         self.floating_button.pack(side="bottom", fill="x", pady=2)
-        add_navigation("settings", "偏好设置", "bottom")
+        add_navigation("settings", "设置", "bottom")
         ttk.Separator(side).pack(side="bottom", fill="x", pady=5)
-        self.today_label = tk.Label(side, textvariable=self.today_cost, bg=SIDEBAR, fg=SECONDARY,
-                                    font=(self.font_family, 9), anchor="w", justify="left", wraplength=160)
-        self.today_label.pack(side="bottom", fill="x", padx=9, pady=(8, 12))
-        ttk.Label(side, text=f"{VERSION} · 本地数据", style="SideSection.TLabel").pack(side="bottom", anchor="w", padx=9, pady=(0, 2))
-        self.today_label.bind("<Button-1>", lambda _: self.show_page("statistics"))
+        self.today_label = ttk.Button(side, textvariable=self.today_cost, style="Sidebar.Ghost.TButton",
+                                      command=self.show_today_usage)
+        self.today_label.pack(side="bottom", fill="x", pady=(3, 6))
+        self.today_tip = tk.Label(self.root, textvariable=self.today_cost_full,
+                                  background=SURFACE, foreground=INK, font=(self.font_family, 9),
+                                  padx=8, pady=5, highlightthickness=1, highlightbackground=BORDER,
+                                  takefocus=False)
+        self.today_label.bind("<Enter>", self._show_today_tip, add="+")
+        self.today_label.bind("<FocusIn>", self._show_today_tip, add="+")
+        self.today_label.bind("<Leave>", self._hide_today_tip, add="+")
+        self.today_label.bind("<FocusOut>", self._hide_today_tip, add="+")
+        self.today_label.bind("<Unmap>", self._hide_today_tip, add="+")
+        self.version_label = ttk.Label(side, text=VERSION, style="SideSection.TLabel")
+        self.version_label.pack(side="bottom", anchor="w", padx=9, pady=(0, 2))
         main = ttk.Frame(shell, style="App.TFrame", padding=(24, 22, 22, 14))
         main.pack(side="left", fill="both", expand=True)
         self.titlebar = ttk.Frame(main)
@@ -194,7 +228,8 @@ class Workbench(App):
         headings.pack(side="left", fill="x", expand=True)
         ttk.Label(headings, textvariable=self.page_title, style="Title.TLabel").pack(anchor="w")
         self.page_caption = tk.StringVar(self.root)
-        ttk.Label(headings, textvariable=self.page_caption, style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        self.caption_label = ttk.Label(headings, textvariable=self.page_caption, style="Muted.TLabel")
+        self.caption_label.pack(anchor="w", pady=(4, 0))
         self.manual_project_button = self.button(self.titlebar, "选择项目目录…", self.choose_manual_project,
                                                  style="Outline.TButton", feedback=self.status)
         self.manual_project_button.pack(side="right")
@@ -219,15 +254,14 @@ class Workbench(App):
         refresh.grid(row=0, column=5)
         self.picker.columnconfigure(2, weight=1)
         self.picker.columnconfigure(4, weight=2)
-        detail = self.picker_detail = ttk.Label(self.picker, textvariable=self.selection_info,
-                                               style="CardMuted.TLabel", wraplength=870)
-        detail.grid(row=1, column=0, columnspan=6, sticky="w", pady=(4, 0))
+        detail = self.picker_detail = ttk.Button(
+            self.picker, text="聊天详情", style="Ghost.TButton",
+            command=lambda: messagebox.showinfo("所选聊天和工作目录",
+                                                self.selection_info.get(), parent=self.root))
+        detail.grid(row=1, column=0, columnspan=6, sticky="w", pady=(2, 0))
         self._compact_picker = False
 
         def fit_picker(event):
-            wrap = max(160, event.width - 72)
-            if int(float(detail.cget("wraplength"))) != wrap:
-                detail.configure(wraplength=wrap)
             controls = (modes, self.project_label, chat_label, refresh)
             face = font.nametofont("TkDefaultFont", root=self.root)
             minimum_choices = max(120, face.measure("中" * 6)) + max(150, face.measure("中" * 8))
@@ -245,12 +279,16 @@ class Workbench(App):
                 self.project_choice.grid_configure(row=0, column=4, columnspan=1, pady=0)
                 refresh.grid_configure(row=0, pady=0)
             if detail.winfo_manager():
-                detail.grid_configure(row=2 if narrow else 1)
+                detail.grid_configure(row=0 if narrow else 1, column=5 if narrow else 0,
+                                      columnspan=1 if narrow else 6)
 
         self.picker.bind("<Configure>", fit_picker)
         self.choice_records, self.category_map, self.loaded_category = {}, {}, ""
         self.loaded_source = self.source_kind.get()
         self.context_banner = ttk.Label(main, textvariable=self.context_notice, style="Notice.TLabel", wraplength=920)
+        self.context_compact = ttk.Button(
+            main, text="聊天状态提醒 · 查看详情", style="AlertCompact.TButton",
+            command=lambda: messagebox.showinfo("所选聊天状态", self.context_notice.get(), parent=self.root))
         # Normal progress belongs in the overview card; global banner appears
         # only when there is an actionable warning or a read failure.
         self.context_banner.bind("<Configure>", lambda e: self.context_banner.configure(wraplength=max(300, e.width - 30)))
@@ -277,18 +315,25 @@ class Workbench(App):
         self.preferences_panel.pack(fill="both", expand=True)
         self.build_config(self.config_page)
         self.settings_tabs.bind("<<NotebookTabChanged>>", self.config_tab_changed)
+        self._compact_shell = False
+        self.root.bind("<Configure>", self._fit_shell, add="+")
 
     def show_page(self, key):
         index = {"handoff": 0, "usage": 1, "settings": 2, "statistics": 3}[key]
+        previous = getattr(self, "page", None)
+        if previous is not None and previous != key:
+            self.status.set(self.handoff_panel.feedback.get() if key == "handoff" else "")
         self.tabs.select(self.frames[index])
         self.page = key
         self.page_title.set(self.nav[key].cget("text").removeprefix("⚙ "))
-        captions = {"usage": "掌握上下文余量，适时整理，再轻松继续。", "handoff": "保留目标与断点，让下一次对话从这里出发。", "settings": "把目录、提醒和模型调整成你的工作方式。", "statistics": "看清消耗，把每一次请求放在同一口径下比较。"}
+        captions = {"usage": "掌握上下文余量，适时整理，再轻松继续。", "handoff": "把旧聊的任务进度带到同项目的新聊。", "settings": "把目录、提醒和模型调整成你的工作方式。", "statistics": "看清消耗，把每一次请求放在同一口径下比较。"}
         self.page_caption.set(captions[key])
         if key == "settings":
             self.picker_detail.grid_remove()
         else:
-            self.picker_detail.grid(row=2 if self._compact_picker else 1)
+            self.picker_detail.grid(row=0 if self._compact_picker else 1,
+                                    column=5 if self._compact_picker else 0,
+                                    columnspan=1 if self._compact_picker else 6)
         if key == "statistics":
             self.picker.pack_forget()
             self.manual_project_button.pack_forget()
@@ -297,10 +342,11 @@ class Workbench(App):
             self.usage_panel.billing_panel.activate()
         else:
             if not self.titlebar.winfo_manager():
-                self.titlebar.pack(fill="x", pady=(0, 18), before=self.tabs)
+                self.titlebar.pack(fill="x", pady=(0, 6 if self._compact_shell else 18), before=self.tabs)
             if not self.picker.winfo_manager():
-                before = self.context_banner if self.context_banner.winfo_manager() else self.tabs
-                self.picker.pack(fill="x", pady=(0, 16), before=before)
+                before = (self.context_compact if self.context_compact.winfo_manager() else
+                          self.context_banner if self.context_banner.winfo_manager() else self.tabs)
+                self.picker.pack(fill="x", pady=(0, 6 if self._compact_shell else 16), before=before)
             if not self.manual_project_button.winfo_manager():
                 self.manual_project_button.pack(side="right")
             if not self.footer.winfo_manager():
@@ -311,14 +357,71 @@ class Workbench(App):
         self._fit_sidebar()
 
     def sync_context_banner(self):
+        self.usage_panel.set_compact_alert(
+            self.context_attention and self._compact_shell and self.page == "usage")
         if self.context_attention and self.page in ("usage", "handoff"):
-            self.context_banner.pack(fill="x", pady=(0, 5), before=self.tabs)
+            if self._compact_shell:
+                self.context_banner.pack_forget()
+                if self.handoff_panel.binding_warning:
+                    label = "项目身份已变化 · 查看详情"
+                elif self.context_notice.get().startswith("监测暂不可读"):
+                    label = "监测暂不可读 · 查看详情"
+                else:
+                    label = "聊天状态提醒 · 查看详情"
+                self.context_compact.configure(text=label)
+                self.context_compact.pack(fill="x", pady=(0, 3), before=self.tabs)
+            else:
+                self.context_compact.pack_forget()
+                self.context_banner.pack(fill="x", pady=(0, 5), before=self.tabs)
         else:
             self.context_banner.pack_forget()
+            self.context_compact.pack_forget()
+
+    def _fit_shell(self, event):
+        if event.widget is not self.root:
+            return
+        compact = event.height <= 740 and float(self.root.tk.call("tk", "scaling")) >= 2.0
+        if compact == self._compact_shell:
+            return
+        self._compact_shell = compact
+        if compact:
+            self.caption_label.pack_forget()
+            self.version_label.pack_forget()
+        else:
+            self.caption_label.pack(anchor="w", pady=(4, 0))
+            self.version_label.pack(side="bottom", anchor="w", padx=9, pady=(0, 2))
+        if self.titlebar.winfo_manager():
+            self.titlebar.pack_configure(pady=(0, 6 if compact else 18))
+        if self.picker.winfo_manager():
+            self.picker.pack_configure(pady=(0, 6 if compact else 16))
+        self.picker.configure(padding=(10, 6) if compact else (16, 12))
+        self.sync_context_banner()
+
+    def show_today_usage(self):
+        panel = self.usage_panel.billing_panel
+        if panel.period.get() != "今天":
+            panel.period.set("今天")
+            panel.changed(panel.period)
+        if self.page != "statistics":
+            self.show_page("statistics")
 
     def set_today_cost(self, text):
-        self.today_cost.set(text or "今日 —")
+        full = text or "今日 —"
+        self.today_cost_full.set(full)
+        self.today_cost.set(compact_today_cost(full))
+        self._hide_today_tip()
         self._fit_sidebar()
+
+    def _show_today_tip(self, _event=None):
+        if self.today_cost_full.get() == self.today_cost.get() or not self.today_label.winfo_ismapped():
+            return
+        x = self.today_label.winfo_rootx() - self.root.winfo_rootx()
+        y = self.today_label.winfo_rooty() - self.root.winfo_rooty()
+        self.today_tip.place(x=max(0, x), y=max(0, y - 3), anchor="sw")
+        self.today_tip.lift()
+
+    def _hide_today_tip(self, _event=None):
+        self.today_tip.place_forget()
 
     def _fit_sidebar(self):
         required = 30 + max(self.floating_button.winfo_reqwidth(), self.today_label.winfo_reqwidth(),

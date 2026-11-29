@@ -1,0 +1,176 @@
+{
+  "python": "3.14.2 (tags/v3.14.2:df79316, Dec  5 2025, 17:18:21) [MSC v.1944 64 bit (AMD64)]",
+  "zip_sha256": "d1cec1f3c6a8cb46f7250023392549cff2881254aa70c7e837d8af7a954fc5cc",
+  "exe_sha256": "63e6f71ab3014faa4892c2daec5dca782428e1c2e334c4679373f8da17f4bf28",
+  "results": [
+    {
+      "module": "app",
+      "source_code_sha256": "6d2b34fb23f8ec65aa8ef593d891ae7bb145fb1349ee453e8f97c754e6633b66",
+      "frozen_code_sha256": "6d2b34fb23f8ec65aa8ef593d891ae7bb145fb1349ee453e8f97c754e6633b66",
+      "match": true
+    },
+    {
+      "module": "billing",
+      "source_code_sha256": "f48d385cf05328842545a6117613b80dc2b68c7deb60b713dc6762292da81435",
+      "frozen_code_sha256": "f48d385cf05328842545a6117613b80dc2b68c7deb60b713dc6762292da81435",
+      "match": true
+    },
+    {
+      "module": "billing_index",
+      "source_code_sha256": "9a2849f8e213284ae0ebdea51f5161cd0ca344900f4b6c5f96f94b6445daca31",
+      "frozen_code_sha256": "9a2849f8e213284ae0ebdea51f5161cd0ca344900f4b6c5f96f94b6445daca31",
+      "match": true
+    },
+    {
+      "module": "chats",
+      "source_code_sha256": "87f7104cf82e95c2112a3c509082e7c759958c6f48d3391456d5bcaf42f77373",
+      "frozen_code_sha256": "87f7104cf82e95c2112a3c509082e7c759958c6f48d3391456d5bcaf42f77373",
+      "match": true
+    },
+    {
+      "module": "config_store",
+      "source_code_sha256": "c7cf0426d5a2fea89f207080ec3bf69f03d371cf493f7383dd2291d774682b04",
+      "frozen_code_sha256": "c7cf0426d5a2fea89f207080ec3bf69f03d371cf493f7383dd2291d774682b04",
+      "match": true
+    },
+    {
+      "module": "context_usage",
+      "source_code_sha256": "901e1c06a2b77761706cb13532b01c7bb59c64f8a8c3750c186f69e55e28858d",
+      "frozen_code_sha256": "901e1c06a2b77761706cb13532b01c7bb59c64f8a8c3750c186f69e55e28858d",
+      "match": true
+    },
+    {
+      "module": "core",
+      "source_code_sha256": "adae078efabd4131c589a03137d312ee9727a817051ba790ec62cc24e063373b",
+      "frozen_code_sha256": "adae078efabd4131c589a03137d312ee9727a817051ba790ec62cc24e063373b",
+      "match": true
+    },
+    {
+      "module": "dashboard",
+      "source_code_sha256": "9c7bf7e4154b08642b2bcf998f46e21bc7b0eb7058f46783149fae7759474c97",
+      "frozen_code_sha256": "9c7bf7e4154b08642b2bcf998f46e21bc7b0eb7058f46783149fae7759474c97",
+      "match": true
+    },
+    {
+      "module": "handoff",
+      "source_code_sha256": "b17d8ce26f0fa6aadf7a8156abed6e6ff0b27e7041d436c73fec927df338cf33",
+      "frozen_code_sha256": "b17d8ce26f0fa6aadf7a8156abed6e6ff0b27e7041d436c73fec927df338cf33",
+      "match": true
+    },
+    {
+      "module": "knowledge",
+      "source_code_sha256": "ebfee43f2fa6d980d529af89fb61b11fc0520204ad0b3fd5c3e4ed7c0ed52de9",
+      "frozen_code_sha256": "ebfee43f2fa6d980d529af89fb61b11fc0520204ad0b3fd5c3e4ed7c0ed52de9",
+      "match": true
+    },
+    {
+      "module": "monitor",
+      "source_code_sha256": "d8e03d68699d9717f7a767de069e51c46e1c58168935d44cee29b7e98e4f1a8c",
+      "frozen_code_sha256": "d8e03d68699d9717f7a767de069e51c46e1c58168935d44cee29b7e98e4f1a8c",
+      "match": true
+    },
+    {
+      "module": "preferences",
+      "source_code_sha256": "5b3f836a3ef08434ac4c6f4e01d2842cf7e644c60a7de7cdd084d2fccf5e7a18",
+      "frozen_code_sha256": "5b3f836a3ef08434ac4c6f4e01d2842cf7e644c60a7de7cdd084d2fccf5e7a18",
+      "match": true
+    },
+    {
+      "module": "privacy",
+      "source_code_sha256": "12315997528840d28bac2dac44be7efa8fd14a243a1381b0e3e9634d363b50d9",
+      "frozen_code_sha256": "12315997528840d28bac2dac44be7efa8fd14a243a1381b0e3e9634d363b50d9",
+      "match": true
+    },
+    {
+      "module": "relay",
+      "source_code_sha256": "ae9f7a98cafa6434509112180babb1607e0f62a9dfce7fdea8be75453917e744",
+      "frozen_code_sha256": "ae9f7a98cafa6434509112180babb1607e0f62a9dfce7fdea8be75453917e744",
+      "match": true
+    },
+    {
+      "module": "sync",
+      "source_code_sha256": "823a361fe89e47aff1badaa8ee5821990bf6f7efdfee83bec6e5dae00b7b58f2",
+      "frozen_code_sha256": "823a361fe89e47aff1badaa8ee5821990bf6f7efdfee83bec6e5dae00b7b58f2",
+      "match": true
+    },
+    {
+      "module": "ui_billing",
+      "source_code_sha256": "70d5c6aae33505e98b32bd947a236ed9b081aa1eb394d347a7957fed2f1cf056",
+      "frozen_code_sha256": "70d5c6aae33505e98b32bd947a236ed9b081aa1eb394d347a7957fed2f1cf056",
+      "match": true
+    },
+    {
+      "module": "ui_brand",
+      "source_code_sha256": "3460b2b76cdf1d05ee5e7c20a09ae56e6f3e7ed7c1623670ddb90208575a8195",
+      "frozen_code_sha256": "3460b2b76cdf1d05ee5e7c20a09ae56e6f3e7ed7c1623670ddb90208575a8195",
+      "match": true
+    },
+    {
+      "module": "ui_controls",
+      "source_code_sha256": "19c0391587ddbac18385cfc11729b628da3b6016cbf64043d6836a9b4913f439",
+      "frozen_code_sha256": "19c0391587ddbac18385cfc11729b628da3b6016cbf64043d6836a9b4913f439",
+      "match": true
+    },
+    {
+      "module": "ui_date_range",
+      "source_code_sha256": "8be28d169875b07a041573ba142497a15c268e0165889cf0e26066a60b1394b0",
+      "frozen_code_sha256": "8be28d169875b07a041573ba142497a15c268e0165889cf0e26066a60b1394b0",
+      "match": true
+    },
+    {
+      "module": "ui_handoff",
+      "source_code_sha256": "75b053ce3f35b8a080a358b4cfd442fba02c5d5fcc50afd7a6383d483c6e4e7c",
+      "frozen_code_sha256": "75b053ce3f35b8a080a358b4cfd442fba02c5d5fcc50afd7a6383d483c6e4e7c",
+      "match": true
+    },
+    {
+      "module": "ui_monitor",
+      "source_code_sha256": "6702e946bd32fb1c824735da7c889e29bb6f28d2a1f12faed7c66be30d910be1",
+      "frozen_code_sha256": "6702e946bd32fb1c824735da7c889e29bb6f28d2a1f12faed7c66be30d910be1",
+      "match": true
+    },
+    {
+      "module": "ui_motion",
+      "source_code_sha256": "f69fdf165292b05ba82dca4e6b746c9d6051d1f5b78f8706a1231a41f1ba1da9",
+      "frozen_code_sha256": "f69fdf165292b05ba82dca4e6b746c9d6051d1f5b78f8706a1231a41f1ba1da9",
+      "match": true
+    },
+    {
+      "module": "ui_preferences",
+      "source_code_sha256": "c319af663021d1d5679ece05447acd1d419cc3b50c5d2c0fb9b34801998fe403",
+      "frozen_code_sha256": "c319af663021d1d5679ece05447acd1d419cc3b50c5d2c0fb9b34801998fe403",
+      "match": true
+    },
+    {
+      "module": "ui_quiet",
+      "source_code_sha256": "8589c9bb1ab0f182e0a86098a3e24c92ab0760abcda21f61cef8a774744ffd2e",
+      "frozen_code_sha256": "8589c9bb1ab0f182e0a86098a3e24c92ab0760abcda21f61cef8a774744ffd2e",
+      "match": true
+    },
+    {
+      "module": "usage",
+      "source_code_sha256": "ae377172156b663e881ffc9d3ad90086964ad05fbf8b8529ab68b2f5794eb368",
+      "frozen_code_sha256": "ae377172156b663e881ffc9d3ad90086964ad05fbf8b8529ab68b2f5794eb368",
+      "match": true
+    },
+    {
+      "module": "workbench",
+      "source_code_sha256": "fc859abc8b966d83a66b9df77a68e37d6ae9b79c73479c31be5112edcf87e086",
+      "frozen_code_sha256": "fc859abc8b966d83a66b9df77a68e37d6ae9b79c73479c31be5112edcf87e086",
+      "match": true
+    },
+    {
+      "module": "launch.pyw",
+      "source_code_sha256": "c5f5a284532b661ee1bbeef561bd4e4076d4f5633b6559d6179cf802030ce981",
+      "frozen_code_sha256": "c5f5a284532b661ee1bbeef561bd4e4076d4f5633b6559d6179cf802030ce981",
+      "match": true
+    }
+  ],
+  "modules_compared": 26,
+  "unbundled_source_modules": [
+    "prompts.py"
+  ],
+  "ignored_field": "co_filename (build path)",
+  "other_pyz_modules_unchecked": 393,
+  "notes": "Compares canonical recursive code-object attributes; native libraries and non-Python resources unchecked."
+}

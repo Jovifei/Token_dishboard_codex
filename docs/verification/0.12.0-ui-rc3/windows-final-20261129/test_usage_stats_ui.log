@@ -1,0 +1,67 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_all_heatmap_exposes_days_across_years (test_usage_stats_ui.UsageStatisticsUiTests.test_all_heatmap_exposes_days_across_years) ... ok
+test_cached_calendar_keeps_clicks_colors_and_year_boundaries_correct (test_usage_stats_ui.UsageStatisticsUiTests.test_cached_calendar_keeps_clicks_colors_and_year_boundaries_correct) ... ok
+test_changing_price_invalidates_quote_cache (test_usage_stats_ui.UsageStatisticsUiTests.test_changing_price_invalidates_quote_cache) ... ok
+test_close_date_popup_before_mapping_cancels_pending_show (test_usage_stats_ui.UsageStatisticsUiTests.test_close_date_popup_before_mapping_cancels_pending_show) ... ok
+test_closed_date_popup_releases_variable_callbacks (test_usage_stats_ui.UsageStatisticsUiTests.test_closed_date_popup_releases_variable_callbacks) ... ok
+test_date_clock_edits_do_not_reconfigure_unchanged_controls (test_usage_stats_ui.UsageStatisticsUiTests.test_date_clock_edits_do_not_reconfigure_unchanged_controls) ... ok
+test_date_popup_rejects_24_hours_without_applying (test_usage_stats_ui.UsageStatisticsUiTests.test_date_popup_rejects_24_hours_without_applying) ... ok
+test_date_popup_warms_hidden_without_grab_or_filter_changes (test_usage_stats_ui.UsageStatisticsUiTests.test_date_popup_warms_hidden_without_grab_or_filter_changes) ... ok
+test_hidden_anchor_before_focus_does_not_leave_popup_or_grab (test_usage_stats_ui.UsageStatisticsUiTests.test_hidden_anchor_before_focus_does_not_leave_popup_or_grab) ... ok
+test_hidden_anchor_before_show_does_not_leave_popup_or_grab (test_usage_stats_ui.UsageStatisticsUiTests.test_hidden_anchor_before_show_does_not_leave_popup_or_grab) ... ok
+test_hidden_date_popup_rebuilds_after_tk_scale_changes (test_usage_stats_ui.UsageStatisticsUiTests.test_hidden_date_popup_rebuilds_after_tk_scale_changes) ... ok
+test_metric_keyboard_focus_scrolls_into_a_short_window (test_usage_stats_ui.UsageStatisticsUiTests.test_metric_keyboard_focus_scrolls_into_a_short_window) ... ok
+test_metric_switch_updates_both_chart_and_choice (test_usage_stats_ui.UsageStatisticsUiTests.test_metric_switch_updates_both_chart_and_choice) ... ok
+test_more_metrics_fold_and_show_sample_coverage (test_usage_stats_ui.UsageStatisticsUiTests.test_more_metrics_fold_and_show_sample_coverage) ... ok
+test_more_metrics_reflow_inside_narrow_window (test_usage_stats_ui.UsageStatisticsUiTests.test_more_metrics_reflow_inside_narrow_window) ... Timeout (0:01:00)!
+Thread 0x0000eac4 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 1481 in update
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_usage_stats_ui.py", line 456 in test_more_metrics_reflow_inside_narrow_window
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 615 in _callTestMethod
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 669 in run
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 725 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\runner.py", line 257 in run
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\verify_execution_date24-20261129-v1.py", line 78 in <module>
+ok
+test_open_date_popup_does_not_drain_unrelated_idle_work (test_usage_stats_ui.UsageStatisticsUiTests.test_open_date_popup_does_not_drain_unrelated_idle_work) ... ok
+test_parent_hidden_before_mapping_does_not_leave_popup (test_usage_stats_ui.UsageStatisticsUiTests.test_parent_hidden_before_mapping_does_not_leave_popup) ... ok
+test_period_popup_custom_draft_survives_refresh (test_usage_stats_ui.UsageStatisticsUiTests.test_period_popup_custom_draft_survives_refresh) ... ok
+test_periods_only_all_uses_heatmap (test_usage_stats_ui.UsageStatisticsUiTests.test_periods_only_all_uses_heatmap) ... ok
+test_reopening_date_popup_does_not_reconfigure_global_styles (test_usage_stats_ui.UsageStatisticsUiTests.test_reopening_date_popup_does_not_reconfigure_global_styles) ... ok
+test_request_columns_and_unknown_values (test_usage_stats_ui.UsageStatisticsUiTests.test_request_columns_and_unknown_values) ... ok
+test_request_sort_compares_instants_across_offsets (test_usage_stats_ui.UsageStatisticsUiTests.test_request_sort_compares_instants_across_offsets) ... ok
+test_resizing_does_not_reinstall_global_dense_styles (test_usage_stats_ui.UsageStatisticsUiTests.test_resizing_does_not_reinstall_global_dense_styles) ... ok
+test_reused_calendar_does_not_accumulate_tcl_click_commands (test_usage_stats_ui.UsageStatisticsUiTests.test_reused_calendar_does_not_accumulate_tcl_click_commands) ... ok
+test_reused_date_popup_discards_cancelled_draft_and_applies_once (test_usage_stats_ui.UsageStatisticsUiTests.test_reused_date_popup_discards_cancelled_draft_and_applies_once) ... ok
+test_reused_date_popup_keeps_escape_tab_and_return (test_usage_stats_ui.UsageStatisticsUiTests.test_reused_date_popup_keeps_escape_tab_and_return) ... ok
+test_reused_date_popup_restores_current_grab_and_cleans_up_on_destroy (test_usage_stats_ui.UsageStatisticsUiTests.test_reused_date_popup_restores_current_grab_and_cleans_up_on_destroy) ... ok
+test_small_cost_bar_has_flat_base_and_nonzero_axis_labels (test_usage_stats_ui.UsageStatisticsUiTests.test_small_cost_bar_has_flat_base_and_nonzero_axis_labels) ... Timeout (0:01:00)!
+Thread 0x0000eac4 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 1481 in update
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_usage_stats_ui.py", line 467 in test_small_cost_bar_has_flat_base_and_nonzero_axis_labels
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 615 in _callTestMethod
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 669 in run
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 725 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\runner.py", line 257 in run
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\verify_execution_date24-20261129-v1.py", line 78 in <module>
+ok
+test_time_edits_do_not_rebuild_calendar_but_date_edits_do (test_usage_stats_ui.UsageStatisticsUiTests.test_time_edits_do_not_rebuild_calendar_but_date_edits_do) ... ok
+test_today_callback_and_source_change_clear (test_usage_stats_ui.UsageStatisticsUiTests.test_today_callback_and_source_change_clear) ... ok
+test_unchanged_calendar_does_not_redraw_all_day_buttons (test_usage_stats_ui.UsageStatisticsUiTests.test_unchanged_calendar_does_not_redraw_all_day_buttons) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 133.724s
+
+OK

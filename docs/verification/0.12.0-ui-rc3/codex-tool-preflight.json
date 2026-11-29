@@ -1,0 +1,81 @@
+{
+  "scope": "local fake provider only",
+  "cli_sha256": "2a1ec3f1dd463fd30224be4c0c67d3fe83d3d863a3d7539ccad366952436d2aa",
+  "feature_checks": 40,
+  "web_search_disabled": true,
+  "config_preflight_passed": true,
+  "exit_code": 0,
+  "stderr_present": true,
+  "stderr_line_count": 1,
+  "stderr_category_line_counts": {
+    "error": 1,
+    "model": 1
+  },
+  "event_type_counts": {
+    "item.completed": 2,
+    "thread.started": 1,
+    "turn.completed": 1,
+    "turn.started": 1
+  },
+  "item_type_counts": {
+    "agent_message": 1,
+    "error": 1
+  },
+  "turn_completed": true,
+  "error_event_present": false,
+  "unexpected_item_present": true,
+  "response_requests": 1,
+  "invalid_tools": false,
+  "tools": [
+    {
+      "type": "namespace",
+      "name": "functions"
+    },
+    {
+      "type": "custom",
+      "name": "functions.exec"
+    },
+    {
+      "type": "function",
+      "name": "functions.wait"
+    },
+    {
+      "type": "function",
+      "name": "functions.request_user_input"
+    },
+    {
+      "type": "function",
+      "name": "functions.request_user_input_async"
+    },
+    {
+      "type": "namespace",
+      "name": "collaboration"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.followup_task"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.interrupt_agent"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.list_agents"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.send_message"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.spawn_agent"
+    },
+    {
+      "type": "function",
+      "name": "collaboration.wait_agent"
+    }
+  ],
+  "no_tools_exposed": false,
+  "real_provider_equivalence_proven": false
+}

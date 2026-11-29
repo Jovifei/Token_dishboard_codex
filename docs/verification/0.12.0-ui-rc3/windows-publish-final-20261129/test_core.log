@@ -1,0 +1,32 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_apply_backup_restore (test_core.CoreTests.test_apply_backup_restore) ... ok
+test_bad_toml (test_core.CoreTests.test_bad_toml) ... ok
+test_bom (test_core.CoreTests.test_bom) ... ok
+test_conflict_preserves_newer (test_core.CoreTests.test_conflict_preserves_newer) ... ok
+test_duplicate_toml (test_core.CoreTests.test_duplicate_toml) ... ok
+test_insert_before_tables (test_core.CoreTests.test_insert_before_tables) ... ok
+test_nested_same_key_preserved (test_core.CoreTests.test_nested_same_key_preserved) ... ok
+test_no_change (test_core.CoreTests.test_no_change) ... ok
+test_preserve_multiline_other (test_core.CoreTests.test_preserve_multiline_other) ... ok
+test_preserve_unknown (test_core.CoreTests.test_preserve_unknown) ... ok
+test_reject_bad_effort (test_core.CoreTests.test_reject_bad_effort) ... ok
+test_reject_bad_values (test_core.CoreTests.test_reject_bad_values) ... ok
+test_reject_empty (test_core.CoreTests.test_reject_empty) ... ok
+test_reject_multiline_target (test_core.CoreTests.test_reject_multiline_target) ... ok
+test_reject_quoted_target (test_core.CoreTests.test_reject_quoted_target) ... ok
+test_reject_security_key (test_core.CoreTests.test_reject_security_key) ... ok
+test_replace_scalar (test_core.CoreTests.test_replace_scalar) ... ok
+test_scope_collision_rejected (test_core.CoreTests.test_scope_collision_rejected) ... ok
+test_symlink_rejected (test_core.CoreTests.test_symlink_rejected) ... skipped 'Windows denies creation of a file symlink (WinError 1314)'
+test_unicode_prompt (test_core.CoreTests.test_unicode_prompt) ... ok
+test_backup_symlink (test_core.ExportTests.test_backup_symlink) ... skipped 'Windows denies creation of a file symlink (WinError 1314)'
+test_changed_backup (test_core.ExportTests.test_changed_backup) ... ok
+test_never_export_config (test_core.ExportTests.test_never_export_config) ... ok
+test_new_export (test_core.ExportTests.test_new_export) ... ok
+test_no_overwrite (test_core.ExportTests.test_no_overwrite) ... ok
+test_valid_backup (test_core.ExportTests.test_valid_backup) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.052s
+
+OK (skipped=2)

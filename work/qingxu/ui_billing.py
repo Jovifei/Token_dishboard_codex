@@ -4,20 +4,23 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import json
+import math
 from pathlib import Path
 from queue import Empty, SimpleQueue
+import sqlite3
 import threading
+import time
 import tkinter as tk
 from tkinter import ttk, filedialog, font, messagebox
 import webbrowser
 
 from billing import (Request, PriceStore, default_prices, validate_prices, summary, quote, project_identity,
-                     filter_requests, group_requests, daily, money, short_number, export_csv, fixed_timezone, timestamp,
+                     filter_requests, group_requests, daily, money, short_number, export_csv, fixed_timezone,
                      period_bounds, period_buckets)
 from billing_index import BillingIndex
 from ui_motion import attach_motion_tree, reduced_motion
 from ui_brand import set_window_icon
-from ui_controls import ChoiceButton, DropButton, install_controls
+from ui_controls import ChoiceButton, DropButton, install_controls, work_area
 from ui_date_range import DateRangeButton, custom_bounds
 
 from ui_quiet import CANVAS as BG, SURFACE as CARD, INK, MUTED, BLUE, LINE, AMBER as ORANGE
@@ -25,29 +28,18 @@ TEAL = BLUE
 PERIODS = ('今天', '近 24 小时', '近 7 天', '近 30 天', '全部', '自定义')
 
 
-class RoundedCard(tk.Canvas):
-    """A bordered card with a normal Tk frame for accessible native controls."""
-    def __init__(self, parent, padding=(12, 10)):
-        super().__init__(parent, background=BG, highlightthickness=0, width=1, height=80)
-        self.content=ttk.Frame(self,style='Card.TFrame',padding=padding)
-        self._content_id=self.create_window(8,8,anchor='nw',window=self.content)
-        self.bind('<Configure>',self._draw)
-        self.content.bind('<Configure>',self._fit)
+INCOMPLETE_ISSUES = ('conflicts_excluded', 'invalid_requests', 'invalid_records', 'unsafe_files',
+                     'oversize_requests', 'read_errors', 'pending_files', 'incomplete_files',
+                     'compressed_files_unsupported', 'compressed_read_errors', 'compressed_unavailable',
+                     'continuation_stalled', 'source_unavailable', 'file_limit_reached')
 
-    def _fit(self,_event=None):
-        height=self.content.winfo_reqheight()+16
-        if int(float(self.cget('height'))) != height:
-            self.configure(height=height)
 
-    def _draw(self,event):
-        w,h=max(20,event.width),max(20,event.height)
-        self.delete('border')
-        r=16
-        self.create_polygon(1,r,1,1,r,1,w-r,1,w-1,1,w-1,r,
-                            w-1,h-r,w-1,h-1,w-r,h-1,r,h-1,1,h-1,1,h-r,
-                            smooth=True,splinesteps=24,fill=CARD,outline=LINE,tags='border')
-        self.tag_lower('border')
-        self.itemconfigure(self._content_id,width=max(1,w-16))
+class UsageCard(ttk.Frame):
+    """Keep sizing in Tk's layout manager so text and charts share the same bounds."""
+    def __init__(self, parent, padding):
+        super().__init__(parent, style='Card.TFrame', padding=1)
+        self.content = ttk.Frame(self, style='Card.TFrame', padding=padding)
+        self.content.pack(fill='both', expand=True)
 
 
 class DailyChart(tk.Canvas):
@@ -73,41 +65,54 @@ class DailyChart(tk.Canvas):
     def draw(self, event=None):
         self.delete('all')
         self.hitboxes=[]
+        self.hover=None
         if self.period=='heatmap':
             self._heatmap()
             return
         target_height=104 if getattr(self,'compact',False) else 132
         if int(float(self.cget('height'))) != target_height:
             self.configure(height=target_height)
-        w,h=max(360,self.winfo_width()),max(target_height,self.winfo_height())
+        w,h=max(1,self.winfo_width()),target_height
+        if w<140:return
+        axis_font=font.Font(root=self,font=('TkDefaultFont',9))
+        line_height=axis_font.metrics('linespace')
+        top=line_height//2+3
+        bottom=h-line_height-12
+        ticks=min(4,max(1,(bottom-top)//(line_height+3)))
         values=[float(r[self.metric]) if r[self.metric] is not None else None for _,r in self.rows]
         peak=max([v for v in values if v is not None]+[0.]) or 1.
         if self.metric=='cache_hit':
             peak=100
-        peak=peak*1.12 if self.metric!='cache_hit' else peak
-        fractions=(0,.5,1)
+        else:
+            step=peak/ticks
+            unit=10**math.floor(math.log10(step))
+            tick=next(n*unit for n in (1,2,2.5,5,10,20) if n*unit>=step)
+            peak=tick*ticks
+        fractions=[i/ticks for i in range(ticks+1)]
         labels=[]
         for frac in fractions:
             v=peak*frac
             label=(('$'+short_number(v) if v>=1000 else '$'+f'{v:.2g}' if 0<v<.01 else money(Decimal(str(v)),2))
                    if self.metric=='cost' else f'{v:.0f}%' if self.metric=='cache_hit' else short_number(round(v)))
             labels.append(label)
-        axis_font=font.Font(root=self,font=('TkDefaultFont',9))
         left=max(56,max(axis_font.measure(label) for label in labels)+12)
-        right,top,bottom=w-16,12,h-26
+        right=w-10
+        if right<=left or bottom<=top:return
         for frac,label in zip(fractions,labels):
             y=bottom-(bottom-top)*frac
-            self.create_line(left,y,right,y,fill=LINE)
+            self.create_line(left,y,right,y,fill=LINE,dash=(2,4) if frac else ())
             self.create_text(left-8,y,text=label,anchor='e',fill=MUTED,font=('TkDefaultFont',9))
         n=len(self.rows)
         if not n:
             self.create_text(w/2,h/2,text='选择时间范围并同步本机用量',fill=MUTED)
             return
         step=(right-left)/n
-        stride=max(1,(n+10)//11)
+        label_width=axis_font.measure('00:00')+12
+        stride=max(1,math.ceil(label_width/max(1,step)))
+        last_label=-label_width
         for i,((day,stats),v) in enumerate(zip(self.rows,values)):
             x=left+(i+.5)*step
-            half=min(24,max(2,step*.3))
+            half=min(20,step*.31)
             if v is None:
                 if stats['requests']:
                     self.create_rectangle(x-half,bottom-7,x+half,bottom,outline=ORANGE,fill='#FFF2DB',stipple='gray50')
@@ -120,9 +125,11 @@ class DailyChart(tk.Canvas):
                                     outline='',fill=TEAL)
                 if self.metric=='cost' and stats['unpriced']:
                     self.create_text(x,max(top,y-9),text='*',fill=ORANGE)
-            if i%stride==0 or i==n-1:
+            if i%stride==0 and x-last_label>=label_width:
                 label=datetime.fromisoformat(day).strftime('%H:%M') if self.period=='hour' else day[5:].replace('-','/')
-                self.create_text(x,bottom+17,text=label,fill=MUTED,font=('TkDefaultFont',9))
+                label_x=min(w-label_width/2,max(label_width/2,x))
+                self.create_text(label_x,bottom+7,anchor='n',text=label,fill=MUTED,font=('TkDefaultFont',9))
+                last_label=label_x
             self.hitboxes.append((x-step/2,x+step/2,day,stats))
         if not any(r['requests'] for _,r in self.rows):
             self.create_text((left+right)/2,(top+bottom)/2,text='此范围尚无已记录请求（不代表未使用）',fill=MUTED)
@@ -219,12 +226,18 @@ class DailyChart(tk.Canvas):
                    ('—' if s['cache_hit'] is None else f"{s['cache_hit']:.2f}%") if self.metric=='cache_hit' else
                    short_number(s[self.metric]))
         unit = {'cost':'成本','tokens':'Tokens','requests':'请求数','cache_hit':'缓存命中率'}[self.metric]
-        msg=f"{day}  ·  {unit} {current}  ·  {s['requests']} 条请求" + (f" / {s['unpriced']} 条未计价" if s['unpriced'] else '')
-        width=min(420,max(100,self.winfo_width()-16))
-        x=max(8,min(event.x-width/2,self.winfo_width()-width-8))
-        text_id=self.create_text(x+8,6,text=msg,width=width-16,anchor='nw',fill=INK,font=('TkDefaultFont',9),tags='tip')
+        stamp=datetime.fromisoformat(day).strftime('%Y/%m/%d %H:%M' if self.period=='hour' else '%Y/%m/%d')
+        msg=f"{stamp}\n{unit}  {current}  ·  {s['requests']:,} 条请求"
+        if self.metric=='cost' and s['unpriced']:
+            msg+=f"\n{s['unpriced']:,} 条未计价"
+        width=min(290,max(100,self.winfo_width()-16))
+        x=max(8,min(event.x+12,self.winfo_width()-width-8))
+        position=9
+        text_id=self.create_text(x+10,position,text=msg,width=width-20,anchor='nw',
+                                 fill=INK,font=('TkDefaultFont',9),tags='tip')
         bounds=self.bbox(text_id)
-        box=self.create_rectangle(x,2,x+width,(bounds[3] if bounds else 20)+5,fill='#EAF3FF',outline='',tags='tip')
+        box=self.create_rectangle(x,3,x+width,min(self.winfo_height()-1,bounds[3]+6),
+                                  fill=CARD,outline=LINE,tags='tip')
         self.tag_lower(box,text_id)
 
     def click(self,event):
@@ -250,6 +263,7 @@ class BillingPanel(ttk.Frame):
         self.poll_job=None
         self.closed=False
         self.source=None
+        self.source_db=None
         self.active=False
         self.page=0
         self.page_size=100
@@ -258,6 +272,16 @@ class BillingPanel(ttk.Frame):
         self.metric='cost'
         self.metric_choice=tk.StringVar(self,value='cost')
         self.quote_cache={}
+        self.table_cache={}
+        self.calculations={}
+        self.calculation_job=None
+        self.calculator=ThreadPoolExecutor(max_workers=1,thread_name_prefix='qingxu-usage')
+        self.snapshot_reader=ThreadPoolExecutor(max_workers=1,thread_name_prefix='qingxu-first-page')
+        self.pending_request_filter=None
+        self.snapshot_as_of=None
+        self.snapshot_presented=None
+        self.snapshot_release_job=None
+        self.sync_failed=False
         self.today_day=datetime.now(timezone.utc).astimezone().date()
         self.today_job=None
         self.period=tk.StringVar(self,value='近 7 天')
@@ -288,6 +312,7 @@ class BillingPanel(ttk.Frame):
 
     def _build(self):
         install_controls(self)
+        self._install_dense_styles()
         header=ttk.Frame(self,style='App.TFrame',padding=(0,0,0,18))
         self.header=header
         header.pack(fill='x')
@@ -295,7 +320,7 @@ class BillingPanel(ttk.Frame):
         heading.pack(side='left',fill='x',expand=True)
         self.heading_title=ttk.Label(heading,text='用量与费用',style='Title.TLabel')
         self.heading_title.pack(anchor='w')
-        self.heading_subtitle=ttk.Label(heading,text='每一次请求，都有清楚的来处。',style='Muted.TLabel')
+        self.heading_subtitle=ttk.Label(heading,text='本机请求与估算费用',style='Muted.TLabel')
         self.heading_subtitle.pack(anchor='w',pady=(4,0))
         self.refresh_button=ttk.Button(header,text='同步用量',command=self.refresh,style='Primary.TButton')
         self.refresh_button.pack(side='right',padx=(6,0))
@@ -368,7 +393,7 @@ class BillingPanel(ttk.Frame):
         self.kpis={}
         labels=(('cost','估算成本'),('requests','总请求数'),('tokens','消耗 Tokens'),('cache_hit','缓存命中率'))
         for i,(key,caption) in enumerate(labels):
-            card=RoundedCard(cards,padding=(14,14))
+            card=UsageCard(cards,padding=(14,14))
             card.grid(row=0,column=i,sticky='nsew',padx=(0,8),pady=(0,8))
             self.kpi_cards.append(card)
             cell=card.content
@@ -412,7 +437,7 @@ class BillingPanel(ttk.Frame):
             self.more_metric_cards.append(card)
             self.more_metric_values[key]=(value,note)
         self.more_metrics.bind('<Configure>',self._layout_more_metrics)
-        chart_card=RoundedCard(hero,padding=(18,12))
+        chart_card=UsageCard(hero,padding=(18,12))
         chart_card.pack(fill='x',pady=(6,12))
         self.chart_card=chart_card
         chart_header=ttk.Frame(chart_card.content,style='Card.TFrame')
@@ -438,6 +463,10 @@ class BillingPanel(ttk.Frame):
         self.tables.enable_traversal()
         self.trees={}
         self.tab_frames={}
+        self._model_tip=None
+        self._model_tip_row=None
+        self._model_tip_font=None
+        self._model_tip_font_spec=None
         self.labels={'request':'请求日志','provider':'供应商','model':'模型','project':'项目','session':'会话'}
         columns={'name':('名称',200),'requests':('请求数',72),'cost':('成本 USD',102),'tokens':('Tokens',98),
                  'success':('成功率¹',86),'speed':('速度²',88),'ttft':('首字²',86),'coverage':('计价覆盖',92)}
@@ -466,6 +495,11 @@ class BillingPanel(ttk.Frame):
             tree.bind('<Double-1>',lambda _,k=key:self.drill(k))
             tree.bind('<Return>',lambda _,k=key:self.drill(k))
             self.trees[key]=tree
+        self.trees['request'].bind('<Configure>',self._resize_request_table,add='+')
+        request_tree=self.trees['request']
+        request_tree.bind('<Motion>',self._model_hover,add='+')
+        for sequence in ('<Leave>','<Unmap>','<MouseWheel>','<Button-4>','<Button-5>','<KeyPress>'):
+            request_tree.bind(sequence,self._hide_model_tip,add='+')
         ttk.Style(self).configure('Usage.Treeview',rowheight=face.metrics('linespace')+16)
         self.tables.select(self.tab_frames['request'])
         self.tables.bind('<<NotebookTabChanged>>',self._table_changed,add='+')
@@ -476,7 +510,7 @@ class BillingPanel(ttk.Frame):
         ttk.Button(footer,text='导出当前范围 CSV…',command=self.export).pack(side='left',padx=6)
         ttk.Button(footer,text='重置筛选',command=self.reset).pack(side='left')
         ttk.Button(footer,text='下一页',command=lambda:self.turn_page(1)).pack(side='right')
-        self.page_label=ttk.Label(footer,text='请求 0 / 0',style='Muted.TLabel')
+        self.page_label=ttk.Label(footer,text='等待本机索引',style='Muted.TLabel')
         self.page_label.pack(side='right',padx=8)
         ttk.Button(footer,text='上一页',command=lambda:self.turn_page(-1)).pack(side='right')
         for control in footer.winfo_children():
@@ -589,38 +623,51 @@ class BillingPanel(ttk.Frame):
             self.filters.pack(in_=self,fill='x',before=self.viewport)
         self._filters_in_canvas=needs_scroll
 
+    def _install_dense_styles(self):
+        family=getattr(self.app,'font_family','TkDefaultFont')
+        style=ttk.Style(self)
+        key=(family,style.theme_use(),float(self.tk.call('tk','scaling')))
+        if getattr(self,'_dense_style_key',None)==key:
+            return
+        self._dense_style_key=key
+        for name,base in (('Dense.Drop.TButton','Drop.TButton'),
+                          ('Dense.Primary.TButton','Primary.TButton'),
+                          ('Dense.Ghost.TButton','Ghost.TButton'),
+                          ('Dense.TButton','TButton'),
+                          ('Dense.Metric.Toolbutton','Metric.Toolbutton'),
+                          ('Dense.Line.TNotebook','Line.TNotebook'),
+                          ('Dense.Line.TNotebook.Tab','Line.TNotebook.Tab'),
+                          ('Dense.Usage.Treeview','Usage.Treeview'),
+                          ('Dense.Usage.Treeview.Heading','Usage.Treeview.Heading'),
+                          ('Dense.Usage.Treeview.Row','Usage.Treeview.Row')):
+            style.layout(name,style.layout(base))
+        for name in ('Dense.Drop.TButton','Dense.Primary.TButton','Dense.Ghost.TButton',
+                     'Dense.TButton','Dense.Metric.Toolbutton'):
+            style.configure(name,font=(family,9),padding=(5,1),width=0)
+        style.configure('Dense.Primary.TButton',font=(family,9,'bold'))
+        style.configure('Dense.Line.TNotebook',tabmargins=(0,0,0,3))
+        style.configure('Dense.Line.TNotebook.Tab',font=(family,9),padding=(7,3))
+        style.map('Dense.Line.TNotebook.Tab',foreground=style.map('Line.TNotebook.Tab','foreground'))
+        table_font=font.Font(root=self,family=family,size=8)
+        self._request_font=table_font
+        self._request_heading_font=font.Font(root=self,family=family,size=9)
+        style.configure('Dense.Usage.Treeview',font=(family,8),rowheight=table_font.metrics('linespace')+5)
+        style.configure('Dense.Usage.Treeview.Heading',font=(family,9),padding=(5,2))
+
     def _fit_density(self):
-        compact=self.winfo_width()<950 or self.winfo_height()<740
+        width,height=self.winfo_width(),self.winfo_height()
+        scaling=float(self.tk.call('tk','scaling'))
+        compact=width<950 or height<740
         face=font.nametofont('TkDefaultFont',root=self)
-        dense=(self.winfo_width()<face.measure('中'*31) or
-               self.winfo_height()<face.metrics('linespace')*24)
-        density=(compact,dense,float(self.tk.call('tk','scaling')))
+        # A font fallback can be narrower without leaving more vertical space for logs.
+        short_scaled_window=height<650 and scaling>=1.9
+        dense=(width<face.measure('中'*31) or height<face.metrics('linespace')*24 or short_scaled_window)
+        density=(compact,dense,scaling)
         if getattr(self,'_quiet_density',None)!=density:
             self._quiet_density=density
             family=getattr(self.app,'font_family','TkDefaultFont')
-            style=ttk.Style(self)
-            for name,base in (('Dense.Drop.TButton','Drop.TButton'),
-                              ('Dense.Primary.TButton','Primary.TButton'),
-                              ('Dense.Ghost.TButton','Ghost.TButton'),
-                              ('Dense.TButton','TButton'),
-                              ('Dense.Metric.Toolbutton','Metric.Toolbutton'),
-                              ('Dense.Line.TNotebook','Line.TNotebook'),
-                              ('Dense.Line.TNotebook.Tab','Line.TNotebook.Tab'),
-                              ('Dense.Usage.Treeview','Usage.Treeview'),
-                              ('Dense.Usage.Treeview.Heading','Usage.Treeview.Heading'),
-                              ('Dense.Usage.Treeview.Row','Usage.Treeview.Row')):
-                style.layout(name,style.layout(base))
-            for name in ('Dense.Drop.TButton','Dense.Primary.TButton','Dense.Ghost.TButton',
-                         'Dense.TButton','Dense.Metric.Toolbutton'):
-                style.configure(name,font=(family,8),padding=(5,2),width=0)
-            style.configure('Dense.Primary.TButton',font=(family,8,'bold'))
-            style.configure('Dense.Line.TNotebook',tabmargins=(0,0,0,3))
-            style.configure('Dense.Line.TNotebook.Tab',font=(family,9),padding=(7,3))
-            style.map('Dense.Line.TNotebook.Tab',foreground=style.map('Line.TNotebook.Tab','foreground'))
-            table_font=font.Font(root=self,family=family,size=8)
-            style.configure('Dense.Usage.Treeview',font=(family,8),rowheight=table_font.metrics('linespace')+8)
-            style.configure('Dense.Usage.Treeview.Heading',font=(family,8),padding=(5,3))
-            self.heading_title.configure(font=(family,12 if dense else 16 if compact else 23,'bold'))
+            self._install_dense_styles()
+            self.heading_title.configure(font=(family,13 if compact or dense else 14,'bold'))
             self.header.configure(padding=(0,0,0,3 if dense else 8 if compact else 18))
             self.filters.configure(padding=(0,0,0,2 if dense else 5 if compact else 12))
             if compact or dense:self.heading_subtitle.pack_forget()
@@ -632,7 +679,7 @@ class BillingPanel(ttk.Frame):
             for card,(title,value,_,bar) in zip(self.kpi_cards,self.kpis.values()):
                 card.content.configure(padding=(4,2) if dense else (8,4) if compact else (14,14))
                 card.grid_configure(padx=(0,4) if dense else (0,8),pady=(0,3) if dense else (0,8))
-                title.configure(font=(family,8 if dense else 9))
+                title.configure(font=(family,9))
                 value.configure(font=(family,11 if dense else 16 if compact else 25,'bold'))
                 value.pack_configure(pady=(0,0) if dense else (2,0) if compact else (8,2))
                 bar.pack_configure(pady=(1,0) if dense else (3,0))
@@ -662,7 +709,7 @@ class BillingPanel(ttk.Frame):
             self.chart.compact=compact
             self.chart.draw()
             self._kpi_layout=None
-        scroll_footer=self.winfo_height()<max(480,face.metrics('linespace')*28)
+        scroll_footer=short_scaled_window or height<max(480,face.metrics('linespace')*28)
         if getattr(self,'_footer_in_canvas',None)!=scroll_footer:
             self._footer_in_canvas=scroll_footer
             self.table_footer.pack_forget()
@@ -699,23 +746,125 @@ class BillingPanel(ttk.Frame):
         direction=-1 if delta>0 or getattr(event,'num',0)==4 else 1
         self.canvas.yview_scroll(direction*2,'units')
 
+    def _cancel_calculation(self, key):
+        job=self.calculations.pop(key,None)
+        if job:
+            job[2].set()
+            job[0].cancel()
+
+    def _calculate(self, key, count, work, done, *, executor=None):
+        self._cancel_calculation(key)
+        stop=threading.Event()
+        if executor is None and count < 1000:
+            done(work(stop))
+            return
+        self.calculations[key]=((executor or self.calculator).submit(work,stop),done,stop)
+        if self.calculation_job is None:
+            self.calculation_job=self.after(10 if key=='first_page' else 30,self._receive_calculations)
+
+    def _receive_calculations(self):
+        self.calculation_job=None
+        for key,(future,done,_) in list(self.calculations.items()):
+            if self.calculations.get(key, (None,))[0] is not future or not future.done():
+                continue
+            del self.calculations[key]
+            try:
+                done(future.result())
+            except (ValueError,TypeError,OverflowError,OSError,sqlite3.Error) as exc:
+                if key=='publish':
+                    self.sync_text.set('统计已更新 · 首屏快照保存失败')
+                elif key=='first_page':
+                    self.notice.set('首屏缓存暂不可读，请重试同步。' if self.sync_failed
+                                    else '首屏缓存暂不可读，正在核对本机索引。')
+                else:
+                    self.notice.set('统计未更新：'+str(exc))
+                    self.chart_title.configure(text='统计未更新，请重试')
+            finally:
+                if key=='first_page':
+                    presented=self.snapshot_presented
+                    if presented is not None:
+                        # Let Tk process the just-updated preview before the
+                        # heavier ledger load competes for the interpreter.
+                        self._cancel_snapshot_release()
+                        try:self.snapshot_release_job=self.after_idle(
+                            lambda event=presented,deadline=self.snapshot_release_deadline:
+                            self._release_after_preview(event,deadline))
+                        except tk.TclError:self._release_initial_scan(presented)
+        if self.calculations and self.calculation_job is None and not self.closed:
+            self.calculation_job=self.after(30,self._receive_calculations)
+
+    @staticmethod
+    def _summarize(rows,prices,mode,cache,stop):
+        rate_ids={}
+        for offset,row in enumerate(rows):
+            if offset%256==0 and stop.is_set():
+                raise InterruptedError('筛选已更新')
+            key=id(row)
+            if key not in cache:
+                cache[key]=quote(row,prices,_rate_ids=rate_ids)
+        return summary(rows,prices,mode=mode,quote_cache=cache)
+
     def activate(self):
         if self.closed:return
         if not self.active:
             self.active=True
             self.refresh()
 
+    def _cancel_snapshot_release(self):
+        if self.snapshot_release_job is not None:
+            try:self.after_cancel(self.snapshot_release_job)
+            except tk.TclError:pass
+            self.snapshot_release_job=None
+
+    def _release_initial_scan(self,presented=None):
+        if presented is None:
+            presented=self.snapshot_presented
+        if presented is not None:
+            if self.snapshot_presented is presented:
+                self._cancel_snapshot_release()
+                self.snapshot_presented=None
+            presented.set()
+
+    def _release_after_preview(self,presented,deadline):
+        if self.snapshot_presented is presented:
+            self.snapshot_release_job=None
+        if self.snapshot_presented is not presented or self.closed:
+            self._release_initial_scan(presented)
+            return
+        title=self.chart_title
+        caption_font=(title.cget('font') or ttk.Style(title).lookup(title.cget('style'),'font')
+                      or 'TkDefaultFont')
+        caption_width=int(self.tk.call('font','measure',caption_font,'-displayof',title._w,title.cget('text')))
+        top=self.canvas.winfo_rooty()
+        bottom=top+self.canvas.winfo_height()
+        visible=(title.winfo_ismapped() and self.canvas.winfo_height()>1 and
+                 title.winfo_width()>=caption_width and
+                 title.winfo_rooty()>=top and title.winfo_rooty()+title.winfo_height()<=bottom)
+        if self.snapshot_as_of is None or visible or time.monotonic()>=deadline:
+            self._release_initial_scan(presented)
+        else:
+            self.snapshot_release_job=self.after(16,lambda:self._release_after_preview(presented,deadline))
+
     def source_changed(self):
         # Imported ledger is scoped by source directory too, preventing bleed.
         self.requests=[]
         self.result=None
         self.source=None
+        self.source_db=None
         self.active=False
-        self.quote_cache.clear()
+        self.pending_request_filter=None
+        self.snapshot_as_of=None
+        self.sync_failed=False
+        self.quote_cache={}
+        for key in tuple(self.calculations):
+            self._cancel_calculation(key)
         if hasattr(self.app,'set_today_cost'):self.app.set_today_cost('今日 —')
         self.stop.set()
-        self.notice.set('数据来源已变化，请重新同步；未沿用旧来源金额。')
-        self.apply_filters()
+        self._release_initial_scan()
+        self._clear_visible_statistics()
+        self.page_label.configure(text='请同步新数据来源')
+        self.chart_title.configure(text='等待同步')
+        self.notice.set('数据来源已变化，请重新同步。')
 
     def selection_changed(self):
         if self.scope.get()!='全部项目':
@@ -736,12 +885,21 @@ class BillingPanel(ttk.Frame):
         home,db=self._source()
         directory=self._index_directory(home)
         index_factory=BillingIndex
+        self._cancel_calculation('publish')
+        self.sync_failed=False
         self.stop=threading.Event()
         stop=self.stop
         progress=self.progress=SimpleQueue()
+        presented=threading.Event()
         self.refresh_button.configure(text='同步中…',state='disabled')
         self.sync_text.set('正在增量读取本机数值记录…')
+        if self.snapshot_as_of is not None:
+            self.chart_title.configure(text='截至 '+self.snapshot_as_of+' · 正在核对')
+            self.page_label.configure(text='正在核对完整范围…')
         def work():
+            # Let the lightweight read paint the first rows before opening the larger ledger.
+            presented.wait(.85)
+            if stop.is_set():raise InterruptedError('已停止索引')
             index=index_factory(directory)
             imported=index.import_file(import_path) if import_path else None
             total_bytes=batches=0
@@ -761,16 +919,24 @@ class BillingPanel(ttk.Frame):
                 if stop.is_set():raise InterruptedError('已停止索引')
                 issues['bytes_read']=total_bytes
                 issues['sync_batches']=batches
-                result=index.load(home,db,issues)
+                result=index.load(home,db,issues,stop=stop)
             except ValueError:
                 if import_path:
-                    result=index.load(home,db,{'source_unavailable':1})
+                    result=index.load(home,db,{'source_unavailable':1},stop=stop)
                 else:
                     raise
             result['imported']=imported
-            return result
+            requests=result['requests']
+            choices=tuple(sorted({getattr(row,key) for row in requests}) for key in ('provider','model'))
+            return index,result,choices
+        self.source,self.source_db=home,db
+        if self.result is None:
+            self.snapshot_presented=presented
+            self.snapshot_release_deadline=time.monotonic()+.8
+            self.apply_filters()
+        if 'first_page' not in self.calculations or self.snapshot_presented is not presented:
+            presented.set()
         self.future=self.executor.submit(work)
-        self.source=home
         self.poll_job=self.after(80,self._poll)
 
     def _poll(self):
@@ -788,26 +954,36 @@ class BillingPanel(ttk.Frame):
             return
         future,self.future=self.future,None
         self.refresh_button.configure(text='同步用量',state='normal')
-        if self.stop.is_set() or self.source!=self._source()[0]:
+        if self.stop.is_set() or (self.source,self.source_db)!=self._source():
             self.sync_text.set('已丢弃旧数据来源的读取结果，请重新同步')
             if self.active:self.refresh()
             return
         try:
-            result=future.result()
-            self.set_result(result)
+            index,result,choices=future.result()
+            self.set_result(result,choices=choices)
             batches=result.get('issues',{}).get('sync_batches',0)
             suffix=f' · {batches} 批' if batches else ''
             self.sync_text.set('最后同步 '+datetime.now().strftime('%H:%M:%S')+suffix)
+            if result.get('synced_at'):
+                home=self.source
+                self._calculate('publish',0,lambda stop:index.publish_snapshot(home,result,stop=stop),
+                                lambda _:None,executor=self.executor)
         except Exception as exc:
-            self.sync_text.set('同步失败；显示的仅为上次结果')
+            self.sync_failed=True
+            if self.pending_request_filter is not None:
+                if self.snapshot_as_of is None:
+                    self.pending_request_filter=None
+                self._show_snapshot_failure()
+            self.sync_text.set('同步失败；请重试')
             self.notice.set('同步失败：'+str(exc)+'。不会用 0 代替未知费用。')
 
-    def set_result(self,result):
+    def set_result(self,result,*,choices=None):
         self.result=result
-        self.requests=list(result['requests'])
-        self.quote_cache.clear()
-        providers=sorted({r.provider for r in self.requests})
-        models=sorted({r.model for r in self.requests})
+        self.requests=result['requests']
+        self.quote_cache={}
+        if choices is None:
+            choices=tuple(sorted({getattr(row,key) for row in self.requests}) for key in ('provider','model'))
+        providers,models=choices
         self.provider_box.configure(values=('全部供应商',*providers))
         self.model_box.configure(values=('全部模型',*models))
         if self.provider.get() not in ('全部供应商',*providers):self.provider.set('全部供应商')
@@ -820,10 +996,12 @@ class BillingPanel(ttk.Frame):
         if not hasattr(self.app,'set_today_cost'):return
         self.today_day=datetime.now(timezone.utc).astimezone().date()
         start,end=period_bounds('今天',datetime.now(timezone.utc),'本机时区')
-        rows=filter_requests(self.requests,start_at=start,end_at=end,tz_label='本机时区')
-        data=summary(rows,self.prices,mode='estimate',quote_cache=self.quote_cache)
-        amount=money(data['cost'])
-        self.app.set_today_cost('今日 '+amount+('*' if data['cost'] is not None and data['unpriced'] else ''))
+        requests, prices, cache=self.requests,self.prices,self.quote_cache
+        def work(stop):
+            rows=filter_requests(requests,start_at=start,end_at=end,tz_label='本机时区')
+            data=self._summarize(rows,prices,'estimate',cache,stop)
+            return '今日 '+money(data['cost'])+('*' if data['cost'] is not None and data['unpriced'] else '')
+        self._calculate('today',len(requests),work,self.app.set_today_cost)
 
     def _check_today(self):
         self.today_job=None
@@ -846,6 +1024,8 @@ class BillingPanel(ttk.Frame):
         self.apply_filters()
 
     def apply_filters(self):
+        if self.result is None and not self.active:
+            return
         try:
             now=datetime.now(timezone.utc)
             kind=self.period.get()
@@ -866,31 +1046,157 @@ class BillingPanel(ttk.Frame):
                     if not project_id:cwd=record.get('path','')
                 else:thread=record.get('chat_id','')
                 if not (cwd or thread or project_id):raise ValueError('当前选择缺少可核对的项目/会话身份')
-            self.filtered=filter_requests(self.requests,start=start,end=end,start_at=start_at,end_at=end_at,tz_label=self.tz.get(),
-                    provider='' if self.provider.get()=='全部供应商' else self.provider.get(),
-                    model='' if self.model.get()=='全部模型' else self.model.get(),cwd=cwd,thread_id=thread,
-                    app_project_id=project_id,unassigned_only=bool(cwd))
-            mode=self.mode
-            data=summary(self.filtered,self.prices,mode=mode,quote_cache=self.quote_cache)
-            self.stats=data
-            if custom:
-                self.date_rows,self.chart_period=daily(self.filtered,start,end,self.tz.get(),self.prices,mode=mode,quote_cache=self.quote_cache)
-            else:
-                self.date_rows,self.chart_period=period_buckets(self.filtered,kind,now,self.tz.get(),self.prices,mode=mode,quote_cache=self.quote_cache)
-                if kind=='全部':self.chart_period='heatmap'
-            self.chart.today=now.astimezone(fixed_timezone(self.tz.get())).date()
+            requests, prices, cache=self.requests,self.prices,self.quote_cache
+            mode,zone=self.mode,self.tz.get()
+            provider,model=self.provider.get(),self.model.get()
+            query=dict(start=start,end=end,start_at=start_at,end_at=end_at,tz_label=zone,
+                       provider='' if provider=='全部供应商' else provider,
+                       model='' if model=='全部模型' else model,cwd=cwd,thread_id=thread,
+                       app_project_id=project_id,unassigned_only=bool(cwd))
+            if self.active and (self.result is None or len(requests)>=1000):
+                self._load_first_page(kind,query)
+                if self.result is None:
+                    return
+            order=self.sort_keys.get('request',('time',True))
+            request_open=self.tables.select()==str(self.tab_frames['request'])
+            def work(stop):
+                rows=filter_requests(requests,**query)
+                data=self._summarize(rows,prices,mode,cache,stop)
+                if custom:
+                    buckets,chart_period=daily(rows,start,end,zone,prices,mode=mode,quote_cache=cache)
+                else:
+                    buckets,chart_period=period_buckets(rows,kind,now,zone,prices,mode=mode,quote_cache=cache)
+                if kind=='全部':chart_period='heatmap'
+                unmapped=bool(project_id and any(not r.app_project_id for r in requests))
+                requests_sorted=self._sorted_objects(rows,'request',order,prices,mode,cache,stop) if request_open else None
+                return rows,data,buckets,chart_period,unmapped,requests_sorted
+            self._cancel_calculation('table')
+            self.table_cache.clear()
+            if len(requests)>=1000 and self.pending_request_filter is None:
+                self.chart_title.configure(text='正在更新统计…')
+                self.notice.set('正在计算所选范围，暂时显示上一次结果。')
+            self._calculate('view',len(requests),work,lambda result:self._show_view(
+                result,now.astimezone(fixed_timezone(zone)).date(),cwd,order))
         except (ValueError,TypeError,OverflowError) as exc:
-            self.notice.set('筛选未应用：'+str(exc));return
+            for key in ('first_page','view','table'):
+                self._cancel_calculation(key)
+            self._release_initial_scan()
+            self.pending_request_filter=None
+            self.snapshot_as_of=None
+            self._clear_visible_statistics()
+            self.chart_title.configure(text='等待有效的筛选范围')
+            self.page_label.configure(text='请调整筛选')
+            self.notice.set('筛选未应用：'+str(exc))
+
+    def _clear_visible_statistics(self):
+        self._request_values=()
+        self.stats={}
+        self.filtered=[]
+        self.table_cache.clear()
+        for key,tree in self.trees.items():
+            tree.delete(*tree.get_children())
+            self.row_objects[key]={}
+            self.tables.tab(self.tab_frames[key],text=self.labels[key])
+        self.page=0
+        self.date_rows=[]
+        self.chart.render([],self.metric,'heatmap' if self.period.get()=='全部' else 'day')
+        for _,value,_,_ in self.kpis.values():
+            value.configure(text='—')
+        for value,note in self.more_metric_values.values():
+            value.configure(text='—')
+            note.configure(text='正在核对')
+
+    def _show_snapshot_failure(self):
+        if self.snapshot_as_of is None:
+            self.chart_title.configure(text='同步失败，请重试')
+            self.page_label.configure(text='未取得请求日志')
+        else:
+            self.chart_title.configure(text='截至 '+self.snapshot_as_of+' · 同步失败')
+            self.page_label.configure(text='仅显示上次快照 · 请重试')
+
+    def _load_first_page(self,kind,query):
+        home,db=self._source()
+        directory=self._index_directory(home)
+        options={key:query[key] for key in (
+            'start_at','end_at','provider','model','cwd','thread_id','app_project_id','unassigned_only')}
+        date_fields=(self.start.get(),self.end.get(),self.start_time.get(),
+                     self.end_time.get(),self.follow_now.get()) if kind=='自定义' else ()
+        mode,prices=self.mode,self.prices
+        identity=(home,db,kind,self.tz.get(),mode,id(prices),date_fields,options['provider'],options['model'],
+                  options['cwd'],options['thread_id'],options['app_project_id'])
+        if identity==self.pending_request_filter:
+            return
+        self._cancel_snapshot_release()
+        self.pending_request_filter=identity
+        self.snapshot_as_of=None
+        self._clear_visible_statistics()
+        if self.sync_failed and self.result is None:
+            self._show_snapshot_failure()
+            self.notice.set('上次同步失败；重试后更新图表和汇总。')
+        else:
+            self.page_label.configure(text='正在准备首批请求…')
+            self.chart_title.configure(text='正在核对统计…')
+            self.notice.set('正在读取当前范围，图表和汇总将在核对完成后更新。')
+        query_snapshot=BillingIndex.query_snapshot
+
+        def read(stop):
+            if stop.is_set():
+                return None,()
+            snapshot=query_snapshot(directory,home,database=db,limit=12,**options)
+            if stop.is_set():
+                return None,()
+            if not snapshot or not snapshot['requests']:
+                return snapshot,()
+            rates={}
+            amounts=[quote(row,prices,_rate_ids=rates).amount if mode=='estimate' else
+                     Decimal(row.reported_cost_usd) if row.reported_cost_usd is not None else None
+                     for row in snapshot['requests']]
+            return snapshot,amounts
+
+        def show(preview):
+            snapshot,amounts=preview
+            if (self.pending_request_filter!=identity or (home,db)!=self._source()
+                    or not snapshot or snapshot['source']!=home or (snapshot['requests'] and not amounts)):
+                return
+            if snapshot['requests'] and self.sort_keys.get('request',('time',True))!=('time',True):
+                return
+            when=datetime.fromisoformat(snapshot['as_of_utc']).astimezone()
+            self.snapshot_as_of=when.strftime('%m-%d %H:%M')
+            coverage='上次同步范围可能不完整；' if any(snapshot['issues'].get(key) for key in INCOMPLETE_ISSUES) else ''
+            if not snapshot['requests']:
+                if self.sync_failed and self.result is None:
+                    self._show_snapshot_failure()
+                    self.notice.set(coverage+'上次快照在当前范围暂无记录；同步失败，请重试。')
+                else:
+                    self.chart_title.configure(text='截至 '+self.snapshot_as_of+' · 暂无 · 核对中')
+                    self.page_label.configure(text='快照暂无记录 · 正在核对…')
+                    self.notice.set(coverage+'截至 '+self.snapshot_as_of+'，当前范围暂无记录；正在核对，结果尚未完成。')
+                return
+            self._draw_table('request',snapshot['requests'],preview=True,preview_costs=amounts)
+            if self.sync_failed and self.result is None:
+                self._show_snapshot_failure()
+                self.notice.set(coverage+'请求日志来自上次索引快照，重新同步后更新汇总。')
+            else:
+                self.chart_title.configure(text='截至 '+self.snapshot_as_of+' · 正在核对')
+                self.notice.set(coverage+'请求日志来自索引快照，汇总正在更新。')
+
+        self._calculate('first_page',0,read,show,executor=self.snapshot_reader)
+
+    def _show_view(self,result,today,cwd,order):
+        self._cancel_calculation('first_page')
+        self.pending_request_filter=None
+        self.snapshot_as_of=None
+        self.filtered,data,self.date_rows,self.chart_period,unmapped,requests_sorted=result
+        if requests_sorted is not None:
+            self.table_cache['request']=(order,requests_sorted)
+        self.stats=data
+        self.chart.today=today
         self.page=min(self.page,max(0,(len(self.filtered)-1)//self.page_size))
         self._render_kpis(data)
         self.select_metric(self.metric)
         self.render_tables()
         issues=(self.result or {}).get('issues',{})
-        excluded_keys = ('conflicts_excluded', 'invalid_requests', 'invalid_records', 'unsafe_files',
-                         'oversize_requests', 'read_errors', 'pending_files', 'incomplete_files',
-                         'compressed_files_unsupported', 'compressed_read_errors', 'compressed_unavailable',
-                         'continuation_stalled', 'source_unavailable', 'file_limit_reached')
-        excluded=sum(issues.get(key, 0) for key in excluded_keys)
+        excluded=sum(issues.get(key,0) for key in INCOMPLETE_ISSUES)
         detail=f"{data['priced']:,}/{data['requests']:,} 条可计价；{data['unpriced']:,} 条价格或用量未知。"
         if self.mode=='estimate':
             detail+='按本地价表重算的 Token 估算，不是订阅或供应商账单；不含工具、税费。'
@@ -906,7 +1212,7 @@ class BillingPanel(ttk.Frame):
             detail+=f" {issues['compressed_read_errors']} 个压缩归档损坏或截断，未纳入统计。"
         if issues.get('files_seen') is not None:detail+=f" 本轮检查 {issues['files_seen']} 个日志 / 读取 {issues.get('bytes_read',0)/1048576:.1f} MiB。"
         if (self.result or {}).get('mapping_note'):detail+=' 项目映射受限。'
-        if project_id and any(not r.app_project_id for r in self.requests):detail+=' 项目归属未确认的记录未纳入当前项目。'
+        if unmapped:detail+=' 项目归属未确认的记录未纳入当前项目。'
         if cwd:detail+=' 当前项目按所选工作目录筛选未归属记录。'
         if (self.result or {}).get('synthetic'):detail='合成演示数据 · '+detail
         self.notice.set(detail)
@@ -947,6 +1253,7 @@ class BillingPanel(ttk.Frame):
         self.metric=key
         self.metric_choice.set(key)
         for k,(_,_,_,bar) in self.kpis.items():bar.configure(background=BLUE if k==key else CARD)
+        if self.pending_request_filter is not None:return
         title='用量热力图' if self.period.get()=='全部' else '使用趋势 · '+self.period.get()
         self.chart_title.configure(text=title)
         rows=getattr(self,'date_rows',[])
@@ -970,53 +1277,98 @@ class BillingPanel(ttk.Frame):
         self.apply_filters();self.tables.select(self.tab_frames['request'])
 
     def _table_changed(self,_event=None):
-        if self.result is not None:self.render_tables()
+        self._hide_model_tip()
+        if self.result is not None:
+            self.page=0
+            self.render_tables()
 
     def _quote(self,request):
         key=id(request)
         if key not in self.quote_cache:self.quote_cache[key]=quote(request,self.prices)
         return self.quote_cache[key]
 
-    def render_tables(self):
-        selected=self.tables.select()
-        key=next((name for name,frame in self.tab_frames.items() if str(frame)==selected),None)
-        if key is None:return
-        tree=self.trees[key]
-        if key=='request':
-            tree.heading('cost',text='估算价格' if self.mode=='estimate' else '来源金额')
-        tree.delete(*tree.get_children())
-        objs=list(self.filtered) if key=='request' else group_requests(self.filtered,key,self.prices,self.mode,quote_cache=self.quote_cache)
-        self.tables.tab(self.tab_frames[key],text=f'{self.labels[key]}  {len(objs):,}')
-        column,desc=self.sort_keys.get(key,('time',True) if key=='request' else ('cost',True))
-        def val(obj):
+    @staticmethod
+    def _sorted_objects(rows,key,order,prices,mode,cache,stop):
+        column,desc=order
+        if stop.is_set():return []
+        objs=rows if key=='request' else group_requests(rows,key,prices,mode,quote_cache=cache)
+        def value(obj):
             if key=='request':
-                if column=='cost':return self._quote(obj).amount if self.mode=='estimate' else Decimal(obj.reported_cost_usd) if obj.reported_cost_usd is not None else None
-                if column=='time':return timestamp(obj.time)
+                if column=='cost':
+                    return cache[id(obj)].amount if mode=='estimate' else Decimal(obj.reported_cost_usd) if obj.reported_cost_usd is not None else None
+                if column=='time':return obj.time_utc
                 usage=obj.usage or {}
-                return {'model':obj.model,'provider':obj.provider,'project':obj.project,
-                        'input':usage.get('inputTokens'),'output':usage.get('outputTokens'),
-                        'cached':usage.get('cacheReadTokens') if obj.cache_known else None,
-                        'tokens':usage.get('totalTokens'),'status':obj.status}.get(column)
+                return {'model':obj.model,'input':usage.get('inputTokens'),'output':usage.get('outputTokens'),
+                        'cached':usage.get('cacheReadTokens') if obj.cache_known else None}.get(column)
             ident,s=obj
             if column=='name':return str(ident)
             if column=='coverage':return s['priced']/max(1,s['requests'])
             return s.get(column)
-        # Unknowns always last, regardless of sort direction.
-        decorated=[(val(obj),obj) for obj in objs]
-        known=[pair for pair in decorated if pair[0] is not None]
-        unknown=[pair for pair in decorated if pair[0] is None]
-        objs=[obj for _,obj in sorted(known,key=lambda pair:pair[0],reverse=desc)+unknown]
-        if key=='request':objs=objs[self.page*self.page_size:(self.page+1)*self.page_size]
+        known,unknown=[],[]
+        for offset,obj in enumerate(objs):
+            if offset%256==0 and stop.is_set():return []
+            sort_value=value(obj)
+            if sort_value is None:unknown.append(obj)
+            else:known.append((sort_value,obj))
+        known.sort(key=lambda pair:pair[0],reverse=desc)
+        return [obj for _,obj in known]+unknown
+
+    def render_tables(self):
+        if self.pending_request_filter is not None or 'view' in self.calculations:return
+        selected=self.tables.select()
+        key=next((name for name,frame in self.tab_frames.items() if str(frame)==selected),None)
+        if key is None:return
+        order=self.sort_keys.get(key,('time',True) if key=='request' else ('cost',True))
+        cached=self.table_cache.get(key)
+        if cached and cached[0]==order:
+            self._draw_table(key,cached[1])
+            return
+        rows,prices,mode,cache=self.filtered,self.prices,self.mode,self.quote_cache
+
+        def work(stop):
+            return self._sorted_objects(rows,key,order,prices,mode,cache,stop)
+
+        def done(objs):
+            self.table_cache[key]=(order,objs)
+            if self.tables.select()==str(self.tab_frames[key]):
+                self._draw_table(key,objs)
+
+        if len(rows)>=1000:
+            self.trees[key].delete(*self.trees[key].get_children())
+            self.page_label.configure(text='正在准备表格…')
+        self._calculate('table',len(rows),work,done)
+
+    def _draw_table(self,key,objs,*,preview=False,preview_costs=()):
+        tree=self.trees[key]
+        if key=='request':
+            self._hide_model_tip()
+            tree.heading('cost',text='估算价格' if self.mode=='estimate' else '来源金额')
+        tree.delete(*tree.get_children())
+        total=len(objs)
+        label=f'{self.labels[key]} · 快照' if preview else f'{self.labels[key]}  {total:,}'
+        self.tables.tab(self.tab_frames[key],text=label)
+        self.page=min(self.page,max(0,(total-1)//self.page_size))
+        current=objs[self.page*self.page_size:(self.page+1)*self.page_size]
         mapping={}
-        for i,obj in enumerate(objs):
+        values_by_row=[]
+        zone=fixed_timezone(self.tz.get())
+        for i,obj in enumerate(current):
             iid=f'{key}-{i}'
             mapping[iid]=obj
             if key=='request':
-                r=obj; q=self._quote(r); u=r.usage or {}
-                amount=q.amount if self.mode=='estimate' else Decimal(r.reported_cost_usd) if r.reported_cost_usd is not None else None
-                values=(timestamp(r.time).astimezone(fixed_timezone(self.tz.get())).strftime('%m-%d %H:%M:%S'),r.model,
+                r=obj
+                u=r.usage or {}
+                if preview:
+                    amount=preview_costs[i]
+                elif self.mode=='estimate':
+                    amount=self._quote(r).amount
+                else:
+                    amount=Decimal(r.reported_cost_usd) if r.reported_cost_usd is not None else None
+                # Full seconds and four-decimal amounts remain in request details.
+                decimals=2 if amount is not None and amount>=1000 else 4
+                values=(r.time_utc.astimezone(zone).strftime('%m-%d %H:%M'),r.model,
                         short_number(u.get('inputTokens')),short_number(u.get('outputTokens')),
-                        short_number(u.get('cacheReadTokens') if r.cache_known else None),money(amount,4))
+                        short_number(u.get('cacheReadTokens') if r.cache_known else None),money(amount,decimals))
             else:
                 ident,s=obj
                 name=f'{ident[1]} · {ident[0]}' if key=='model' else ident[1] if key in ('project','session') else ident
@@ -1026,37 +1378,111 @@ class BillingPanel(ttk.Frame):
                         '—' if s['speed'] is None else f"≈{s['speed']:.1f} tok/s",
                         '—' if s['ttft'] is None else f"≈{s['ttft']/1000:.2f}s",f"{s['priced']}/{s['requests']}")
             tree.insert('', 'end',iid=iid,values=values)
+            values_by_row.append(values)
         self.row_objects[key]=mapping
         if key=='request':
+            self._request_values=values_by_row
             self._fit_request_columns()
-        total=len(self.filtered)
-        self.page_label.configure(text=f'请求 {self.page+1 if total else 0} / {max(1,(total+99)//100) if total else 0} 页')
+        pages=(total+self.page_size-1)//self.page_size
+        self.page_label.configure(text='正在核对完整范围…' if preview else
+                                  f'{self.labels[key]} {self.page+1 if total else 0} / {pages} 页')
+
+    def _resize_request_table(self,event):
+        if getattr(self,'_request_width',None)!=event.width:
+            self._hide_model_tip()
+            self._request_width=event.width
+            if getattr(self,'_quiet_density',(False,False))[1]:
+                self._fit_request_columns()
+
+    def _hide_model_tip(self,_event=None):
+        if self._model_tip is not None:
+            self._model_tip.destroy()
+            self._model_tip=None
+        self._model_tip_row=None
+
+    def _model_hover(self,event):
+        tree=self.trees['request']
+        row=tree.identify_row(event.y)
+        if tree.identify_region(event.x,event.y)!='cell' or tree.identify_column(event.x)!='#2' or not row:
+            self._hide_model_tip();return
+        request=self.row_objects.get('request',{}).get(row)
+        bounds=tree.bbox(row,'model')
+        if request is None or not bounds:
+            self._hide_model_tip();return
+        if self._model_tip_row==row:return
+        spec=ttk.Style(self).lookup(tree.cget('style'),'font') or 'TkDefaultFont'
+        if spec!=self._model_tip_font_spec:
+            self._model_tip_font=font.Font(root=self,font=spec)
+            self._model_tip_font_spec=spec
+        face=self._model_tip_font
+        if face.measure(request.model)<=bounds[2]-8:
+            self._hide_model_tip();return
+        self._hide_model_tip()
+        tip=tk.Toplevel(self)
+        tip.withdraw();tip.overrideredirect(True)
+        if self.tk.call('tk','windowingsystem')=='win32':
+            tip.attributes('-disabled',True)
+        label=tk.Label(tip,text=request.model+'\n双击或按 Enter 查看请求详情',justify='left',
+                       background=CARD,foreground=INK,relief='solid',borderwidth=1,
+                       padx=8,pady=5,wraplength=480)
+        label.pack()
+        left,top,right,bottom=work_area(tree)
+        x=max(left,min(event.x_root,right-label.winfo_reqwidth()))
+        y=event.y_root+18
+        if y+label.winfo_reqheight()>bottom:
+            y=event.y_root-label.winfo_reqheight()-8
+        y=max(top,y)
+        tip.geometry(f'{x:+d}{y:+d}')
+        self._model_tip,self._model_tip_row=tip,row
+        tip.deiconify()
 
     def _fit_request_columns(self):
         tree=self.trees['request']
-        dense=getattr(self,'_quiet_density',(False,False))[1]
-        if dense:
-            family=getattr(self.app,'font_family','TkDefaultFont')
-            table_font=font.Font(root=self,family=family,size=8)
-            rows=[tree.item(item,'values') for item in tree.get_children()]
-        for index,(column,(caption,base_width)) in enumerate(self.request_headings):
-            if dense:
-                heading=tree.heading(column,'text') or caption
-                minimum=max([table_font.measure(heading)]+[table_font.measure(str(row[index])) for row in rows])+16
-                width=minimum
+        if not getattr(self,'_quiet_density',(False,False))[1]:
+            for column,(_,width) in self.request_headings:
+                tree.column(column,minwidth=64,width=width,stretch=column=='model')
+            return
+
+        rows=getattr(self,'_request_values',())
+        table_font=self._request_font
+        widths={}
+        model_heading_width=0
+        for index,(column,(caption,_)) in enumerate(self.request_headings):
+            heading_width=self._request_heading_font.measure(tree.heading(column,'text') or caption)
+            if column=='time':
+                content_width=table_font.measure('88-88 88:88')
+            elif column=='model':
+                names={str(row[index]) for row in rows}
+                content_width=max((table_font.measure(name) for name in names),default=0)
+                model_heading_width=heading_width
             else:
-                minimum=64
-                width=base_width
-            tree.column(column,minwidth=minimum,width=width,stretch=column=='model')
+                values={str(row[index]) for row in rows}
+                content_width=max((table_font.measure(value) for value in values),default=0)
+            widths[column]=max(heading_width,content_width)
+
+        # Keep timestamps and amounts readable by giving up spacing and model width first.
+        available=tree.winfo_width()-4
+        padding=16
+        if available>1:
+            padding=max(4,min(16,(available-sum(widths.values()))//len(widths)))
+            overflow=sum(widths.values())+padding*len(widths)-available
+            if overflow>0:
+                widths['model']=max(model_heading_width,widths['model']-overflow)
+        for column,width in widths.items():
+            width+=padding
+            tree.column(column,minwidth=width,width=width,stretch=column=='model')
 
     def sort_table(self,key,column):
+        if self.pending_request_filter is not None:
+            return
         previous=self.sort_keys.get(key)
         self.sort_keys[key]=(column,not previous[1] if previous and previous[0]==column else True)
         self.render_tables()
 
     def turn_page(self,delta):
-        self.page=max(0,min(self.page+delta,max(0,(len(self.filtered)-1)//self.page_size)))
-        self.tables.select(self.tab_frames['request']);self.render_tables()
+        if self.pending_request_filter is not None:return
+        self.page=max(0,self.page+delta)
+        self.render_tables()
 
     def drill(self,key):
         selected=self.trees[key].selection()
@@ -1111,6 +1537,8 @@ class BillingPanel(ttk.Frame):
         if path:self.refresh(import_path=path)
 
     def export(self):
+        if self.pending_request_filter is not None or 'view' in self.calculations:
+            self.detail_text.set('请等当前筛选计算完成后再导出。');return
         if not self.filtered:
             self.detail_text.set('当前范围没有请求可导出。');return
         path=filedialog.asksaveasfilename(parent=self.app.root,title='导出筛选范围的全部请求',defaultextension='.csv',filetypes=[('CSV','*.csv')],initialfile='qingxu-usage.csv')
@@ -1126,7 +1554,15 @@ class BillingPanel(ttk.Frame):
 
     def _destroyed(self,event):
         if event.widget is not self:return
+        self._hide_model_tip()
         self.closed=True;self.stop.set()
+        self._release_initial_scan()
+        if self.calculation_job is not None:
+            self.after_cancel(self.calculation_job)
+        for key in tuple(self.calculations):
+            self._cancel_calculation(key)
+        self.calculator.shutdown(wait=False,cancel_futures=True)
+        self.snapshot_reader.shutdown(wait=False,cancel_futures=True)
         if self.poll_job:
             try:self.after_cancel(self.poll_job)
             except tk.TclError:pass
@@ -1246,7 +1682,7 @@ class PriceEditor(tk.Toplevel):
         try:
             self.data['allow_assumptions']=self.allow.get()
             self.panel.prices=self.panel.price_store.save(self.data,self.expected)
-            self.panel.quote_cache.clear()
+            self.panel.quote_cache={}
             self.panel.apply_filters()
             self.panel._refresh_today_cost()
             self.panel.sync_text.set('单价已备份、保存并读回；历史范围按新价表重算。')

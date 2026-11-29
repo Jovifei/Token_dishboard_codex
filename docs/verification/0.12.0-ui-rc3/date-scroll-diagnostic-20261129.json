@@ -1,0 +1,546 @@
+{
+  "synthetic": true,
+  "non_input_desktop": true,
+  "clipboard_forbidden": true,
+  "network_forbidden": true,
+  "screen_dc_used": false,
+  "screen_fallback": false,
+  "source_manifest_sha256": "b885f362d8d109e100dafbf6054c3a12fb728cca98d7e1c289b1ed7ca24989fc",
+  "actual_dpi_preflight": {
+    "system_dpi": 144,
+    "primary_monitor_x": 144,
+    "primary_monitor_y": 144,
+    "hresult": 0,
+    "diagnostic_process_only": true
+  },
+  "tk_effective_dpi": 96.05,
+  "window_dpi": 96,
+  "checks": {
+    "top": {
+      "preset_visibility": {
+        "今天": true,
+        "近 24 小时": true,
+        "近 7 天": true,
+        "近 30 天": true,
+        "全部": true
+      },
+      "field_visibility": {
+        "start_entry": true,
+        "start_clock_entry": true,
+        "end_entry": true,
+        "end_clock_entry": true
+      },
+      "footer_visibility": {
+        "cancel": true,
+        "confirm": true
+      },
+      "canvas_yview": [
+        0.0,
+        0.8459119496855346
+      ],
+      "month_visibility": true
+    },
+    "scroll": {
+      "canvas_yview": [
+        0.1540880503144654,
+        1.0
+      ],
+      "month": "2026年11月",
+      "month_visible": true,
+      "visible_days": 35,
+      "mapped_days": 35,
+      "day_labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "day_invoke": {
+      "label": "15",
+      "before": "2026-11-23",
+      "after": "2026-11-15",
+      "active_endpoint": "end"
+    },
+    "cancel_preserves": true,
+    "invalid_24": {
+      "open": true,
+      "error": "时间无效，请检查小时和分钟。"
+    },
+    "captured_error": [
+      {
+        "title": "日期范围无效",
+        "message": "时间无效，请检查小时和分钟。"
+      }
+    ],
+    "custom_confirm": {
+      "closed": true,
+      "values": [
+        "自定义",
+        "2026-11-22",
+        "2026-11-29",
+        "00:00",
+        "23:59"
+      ]
+    },
+    "preset_confirm": {
+      "closed": true,
+      "period": "近 24 小时"
+    },
+    "preset_cancel_preserves": true
+  },
+  "viewport_geometry": {
+    "viewport": [
+      265,
+      172,
+      604,
+      269
+    ],
+    "calendar": [
+      287,
+      26,
+      305,
+      233
+    ],
+    "month": [
+      307,
+      37,
+      265,
+      23
+    ],
+    "fields": {
+      "start_entry": [
+        21,
+        89,
+        176,
+        37
+      ],
+      "start_clock_entry": [
+        204,
+        89,
+        64,
+        37
+      ],
+      "end_entry": [
+        21,
+        174,
+        176,
+        37
+      ],
+      "end_clock_entry": [
+        204,
+        174,
+        64,
+        37
+      ]
+    },
+    "days": [
+      {
+        "label": "1",
+        "box": [
+          296,
+          96,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "2",
+        "box": [
+          337,
+          96,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "3",
+        "box": [
+          378,
+          96,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "4",
+        "box": [
+          419,
+          96,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "5",
+        "box": [
+          461,
+          96,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "6",
+        "box": [
+          502,
+          96,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "7",
+        "box": [
+          543,
+          96,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "8",
+        "box": [
+          296,
+          127,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "9",
+        "box": [
+          337,
+          127,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "10",
+        "box": [
+          378,
+          127,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "11",
+        "box": [
+          419,
+          127,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "12",
+        "box": [
+          461,
+          127,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "13",
+        "box": [
+          502,
+          127,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "14",
+        "box": [
+          543,
+          127,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "15",
+        "box": [
+          296,
+          158,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "16",
+        "box": [
+          337,
+          158,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "17",
+        "box": [
+          378,
+          158,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "18",
+        "box": [
+          419,
+          158,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "19",
+        "box": [
+          461,
+          158,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "20",
+        "box": [
+          502,
+          158,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "21",
+        "box": [
+          543,
+          158,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "22",
+        "box": [
+          296,
+          189,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "23",
+        "box": [
+          337,
+          189,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "24",
+        "box": [
+          378,
+          189,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "25",
+        "box": [
+          419,
+          189,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "26",
+        "box": [
+          461,
+          189,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "27",
+        "box": [
+          502,
+          189,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "28",
+        "box": [
+          543,
+          189,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "29",
+        "box": [
+          296,
+          220,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "30",
+        "box": [
+          337,
+          220,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "1",
+        "box": [
+          378,
+          220,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "2",
+        "box": [
+          419,
+          220,
+          40,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "3",
+        "box": [
+          461,
+          220,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "4",
+        "box": [
+          502,
+          220,
+          39,
+          29
+        ],
+        "visible": true
+      },
+      {
+        "label": "5",
+        "box": [
+          543,
+          220,
+          40,
+          29
+        ],
+        "visible": true
+      }
+    ],
+    "footer": {
+      "cancel": [
+        285,
+        447,
+        60,
+        41
+      ],
+      "confirm": [
+        360,
+        449,
+        134,
+        37
+      ],
+      "popup": [
+        264,
+        171,
+        620,
+        328
+      ]
+    }
+  },
+  "exit_status": "normal",
+  "input_desktop_unchanged": true,
+  "source_stable": true,
+  "raw_receipt_sha256": "665b584e2e43005696ed87035304c2949e1879aef4054ebdaa1942a884e613c1",
+  "visual_acceptance": "pending; PrintWindow retains one stale text fragment after redraw"
+}

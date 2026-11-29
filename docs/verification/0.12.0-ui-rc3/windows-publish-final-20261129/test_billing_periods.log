@@ -1,0 +1,16 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_24_hours_exact_half_open_boundaries (test_billing_periods.PeriodTests.test_24_hours_exact_half_open_boundaries) ... ok
+test_bounds_local_midnight_and_calendar_days (test_billing_periods.PeriodTests.test_bounds_local_midnight_and_calendar_days) ... ok
+test_custom_times_reject_24_hours_and_invalid_minutes (test_billing_periods.PeriodTests.test_custom_times_reject_24_hours_and_invalid_minutes) ... ok
+test_demo_requests_remain_in_recent_week_just_after_midnight (test_billing_periods.PeriodTests.test_demo_requests_remain_in_recent_week_just_after_midnight) ... ok
+test_dst_repeated_hour_has_distinct_offset_keys (test_billing_periods.PeriodTests.test_dst_repeated_hour_has_distinct_offset_keys) ... ok
+test_full_history_has_no_date_limit_and_uses_daily_bins (test_billing_periods.PeriodTests.test_full_history_has_no_date_limit_and_uses_daily_bins) ... ok
+test_invalid_or_naive_time_ranges_rejected (test_billing_periods.PeriodTests.test_invalid_or_naive_time_ranges_rejected) ... ok
+test_quote_cache_shared_by_aggregations (test_billing_periods.PeriodTests.test_quote_cache_shared_by_aggregations) ... ok
+test_seven_and_thirty_days_fill_empty_and_reconcile (test_billing_periods.PeriodTests.test_seven_and_thirty_days_fill_empty_and_reconcile) ... ok
+test_unpriced_and_cache_known_remain_distinct (test_billing_periods.PeriodTests.test_unpriced_and_cache_known_remain_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.019s
+
+OK

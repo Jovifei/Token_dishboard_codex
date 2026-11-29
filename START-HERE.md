@@ -1,8 +1,8 @@
 # 轻续 Qingxu · 新聊天接手
 
-当前版本是 **0.12.0-ui-rc2**，源码与测试在 `work/qingxu/`，入口 `launch.pyw` 加载 Tk `Workbench`。先核对当前分支、源码版本、所选 Codex 项目和授权范围。
+当前候选版本是 **0.12.0-ui-rc3**，源码与测试在 `work/qingxu/`，入口 `launch.pyw` 加载 Tk `Workbench`。先核对当前分支、源码版本、所选 Codex 项目和授权范围。
 
-四页布局和时间筛选见 [交互规范](docs/UX-SPEC.md)、[使用指南](docs/BILLING-USER-GUIDE.md) 与 [本机验收](docs/verification/0.12.0-ui-rc2/README.md)。计费口径见 [计费交接](docs/BILLING-HANDOFF.md)。
+四页布局和时间筛选见 [交互规范](docs/UX-SPEC.md)、[使用指南](docs/BILLING-USER-GUIDE.md) 与 [本机验收](docs/verification/0.12.0-ui-rc3/README.md)。计费口径见 [计费交接](docs/BILLING-HANDOFF.md)。
 
 | 本次任务 | 入口 |
 | --- | --- |
@@ -14,4 +14,4 @@
 
 恢复任务时先看当前项目和短摘要，遇到不一致时核对现场。真实配置、长期知识和发布按本次授权处理。修改后按受影响的入口验证，写入有回执的内容需读回。历史截图和合成测试、真实新会话、运行时参数采用分别记录。
 
-本轮 UI 变更与回归入口：[Quiet UI 设计与接手](docs/design/quiet/README.md)。当前基线为 main@f26dddb，旧数据逻辑保留。
+本轮 UI 变更与回归入口：[Quiet UI 设计与接手](docs/design/quiet/README.md)。本轮候选基于 PR #4 的 74ff38b，当前发布状态以版本记录为准；旧数据逻辑保留。

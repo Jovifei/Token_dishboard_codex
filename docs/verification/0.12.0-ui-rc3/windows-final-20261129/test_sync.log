@@ -1,0 +1,17 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_conflict_preflight_all_targets (test_sync.SyncTests.test_conflict_preflight_all_targets) ... ok
+test_denied_and_unanswered_write_nothing (test_sync.SyncTests.test_denied_and_unanswered_write_nothing) ... ok
+test_lock_blocks_concurrent_apply (test_sync.SyncTests.test_lock_blocks_concurrent_apply) ... ok
+test_missing_target_not_created (test_sync.SyncTests.test_missing_target_not_created) ... ok
+test_no_change_not_synced (test_sync.SyncTests.test_no_change_not_synced) ... ok
+test_partial_failure_lists_residual_and_rollback (test_sync.SyncTests.test_partial_failure_lists_residual_and_rollback) ... ok
+test_phase_evidence_required (test_sync.SyncTests.test_phase_evidence_required) ... ok
+test_reject_unsafe_backup_path (test_sync.SyncTests.test_reject_unsafe_backup_path) ... ok
+test_rollback_preserves_external_edit (test_sync.SyncTests.test_rollback_preserves_external_edit) ... ok
+test_unapproved_path_and_tampered_plan (test_sync.SyncTests.test_unapproved_path_and_tampered_plan) ... ok
+test_write_readback_and_rollback (test_sync.SyncTests.test_write_readback_and_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.322s
+
+OK

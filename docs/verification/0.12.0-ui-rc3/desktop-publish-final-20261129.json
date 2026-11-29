@@ -1,0 +1,15 @@
+{
+  "status": "installed",
+  "files": 34,
+  "version": "0.12.0-ui-rc3",
+  "backup": "E:\\AI_Tools\\Codex\\backups\\Qingxu-rc3-v4-before-final-20261129-a5a7a56fa8",
+  "manifest_sha256": "0cb225056fe47d8c08cbc706d92bbedb724c36f82789e01bf6e4283df4ea2b8a",
+  "mode": "actual-installation",
+  "source_manifest_sha256": "4dcb35c217443c763b09fb383ed53011aa847e3380be261f9318d4ae8e6a4388",
+  "program_files_verified": 34,
+  "data_files_unchanged": 14,
+  "shortcut_unchanged": true,
+  "source_commit": "b7f35db0a5285f96e42b4d3d277ba4f85cca98e6",
+  "zip_sha256": "d1cec1f3c6a8cb46f7250023392549cff2881254aa70c7e837d8af7a954fc5cc",
+  "scope": "Existing source installation updated; real-data entry not automatically launched. Portable EXE separately tested with synthetic data."
+}

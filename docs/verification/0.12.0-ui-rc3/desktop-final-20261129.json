@@ -1,0 +1,15 @@
+{
+  "status": "installed and read back",
+  "exit_code": 0,
+  "version": "0.12.0-ui-rc3",
+  "program_files_matched": 34,
+  "data_files_unchanged": 14,
+  "backup": "E:\\AI_Tools\\Codex\\backups\\Qingxu-rc2-before-rc3-20261129-3797d50a80",
+  "shortcut_unchanged": true,
+  "shortcut_sha256": "356657ca2bf56ad980ad06ab8c50ae48976db9b890dad82545309db9ae100d31",
+  "source_manifest_sha256": "dcfbc1eeffb5f2816463e6bd5e41f1a7a9ee5c91782ee749b5b822211de174bb",
+  "installation_form": "existing Python source installation; preserved entry and data directory",
+  "runtime_scope": "normal Windows synthetic source UI and isolated frozen EXE tested; real-data installed entry not launched",
+  "previous_attempt": "transient process path became unavailable; guarded upgrade rolled back, old version and all 14 data files retained; process exited before retry",
+  "zip_sha256": "b8fd6f13ff2fc9b593371da3886d1be4a825f835fdb0d6ae342a51ee46cec71e"
+}

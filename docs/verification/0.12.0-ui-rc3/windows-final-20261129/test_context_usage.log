@@ -1,0 +1,16 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_cache_and_reasoning_are_not_counted_twice (test_context_usage.MeasurementsTests.test_cache_and_reasoning_are_not_counted_twice) ... ok
+test_diagnosis_deduplicates_recent_calls_and_keeps_older_large_result (test_context_usage.MeasurementsTests.test_diagnosis_deduplicates_recent_calls_and_keeps_older_large_result) ... ok
+test_duplicate_counter_does_not_freshen_an_old_sample (test_context_usage.MeasurementsTests.test_duplicate_counter_does_not_freshen_an_old_sample) ... ok
+test_incremental_requests_wait_for_complete_appended_record (test_context_usage.MeasurementsTests.test_incremental_requests_wait_for_complete_appended_record) ... ok
+test_new_turn_waits_for_own_measurement (test_context_usage.MeasurementsTests.test_new_turn_waits_for_own_measurement) ... ok
+test_newer_compaction_invalidates_last_request (test_context_usage.MeasurementsTests.test_newer_compaction_invalidates_last_request) ... ok
+test_read_one_chat_own_requests_and_replay (test_context_usage.MeasurementsTests.test_read_one_chat_own_requests_and_replay) ... ok
+test_reminder_sources_and_staleness (test_context_usage.MeasurementsTests.test_reminder_sources_and_staleness) ... ok
+test_visible_sources_pair_mcp_outputs_and_keep_orphans (test_context_usage.MeasurementsTests.test_visible_sources_pair_mcp_outputs_and_keep_orphans) ... ok
+test_wrong_log_location_and_identity_are_rejected (test_context_usage.MeasurementsTests.test_wrong_log_location_and_identity_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.319s
+
+OK

@@ -1,0 +1,37 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_ico_has_six_valid_png_entries (test_ui_polish.IconPolishTests.test_ico_has_six_valid_png_entries) ... ok
+test_invalid_sizes_fail_explicitly (test_ui_polish.IconPolishTests.test_invalid_sizes_fail_explicitly) ... ok
+test_png_dimensions_and_crc (test_ui_polish.IconPolishTests.test_png_dimensions_and_crc) ... ok
+test_small_icon_edges_have_partial_alpha (test_ui_polish.IconPolishTests.test_small_icon_edges_have_partial_alpha) ... ok
+test_attachment_is_idempotent (test_ui_polish.TkPolishTests.test_attachment_is_idempotent) ... ok
+test_color_transition_finishes_and_stops_scheduling (test_ui_polish.TkPolishTests.test_color_transition_finishes_and_stops_scheduling) ... ok
+test_command_changed_variant_is_not_overwritten (test_ui_polish.TkPolishTests.test_command_changed_variant_is_not_overwritten) ... ok
+test_compact_adapts_to_larger_font (test_ui_polish.TkPolishTests.test_compact_adapts_to_larger_font) ... ok
+test_compact_long_percentage_and_scope_fit (test_ui_polish.TkPolishTests.test_compact_long_percentage_and_scope_fit) ... ok
+test_compact_unknown_is_not_zero (test_ui_polish.TkPolishTests.test_compact_unknown_is_not_zero) ... ok
+test_destroy_cancels_timer_and_registry_entry (test_ui_polish.TkPolishTests.test_destroy_cancels_timer_and_registry_entry) ... ok
+test_disabled_button_never_activates_or_schedules (test_ui_polish.TkPolishTests.test_disabled_button_never_activates_or_schedules) ... ok
+test_disabling_mid_animation_restores_source (test_ui_polish.TkPolishTests.test_disabling_mid_animation_restores_source) ... ok
+test_full_source_style_metrics_and_foreground_inherit (test_ui_polish.TkPolishTests.test_full_source_style_metrics_and_foreground_inherit) ... ok
+test_geometry_unchanged_through_entire_pointer_cycle (test_ui_polish.TkPolishTests.test_geometry_unchanged_through_entire_pointer_cycle) ... ok
+test_hide_and_reopen_reuses_window (test_ui_polish.TkPolishTests.test_hide_and_reopen_reuses_window) ... ok
+test_keyboard_space_keeps_native_single_activation (test_ui_polish.TkPolishTests.test_keyboard_space_keeps_native_single_activation) ... ok
+test_larger_background_tiles_preserve_element_size_in_every_state (test_ui_polish.TkPolishTests.test_larger_background_tiles_preserve_element_size_in_every_state) ... ok
+test_logo_photo_is_shared_by_widgets_and_dialogs (test_ui_polish.TkPolishTests.test_logo_photo_is_shared_by_widgets_and_dialogs) ... ok
+test_menu_reduced_motion_does_not_change_application_preferences (test_ui_polish.TkPolishTests.test_menu_reduced_motion_does_not_change_application_preferences) ... ok
+test_motion_handlers_do_not_invoke_commands (test_ui_polish.TkPolishTests.test_motion_handlers_do_not_invoke_commands) ... ok
+test_pointer_invokes_native_command_exactly_once (test_ui_polish.TkPolishTests.test_pointer_invokes_native_command_exactly_once) ... ok
+test_press_is_flat_and_does_not_shift (test_ui_polish.TkPolishTests.test_press_is_flat_and_does_not_shift) ... ok
+test_recent_fallback_discloses_scope_and_disables_handoff (test_ui_polish.TkPolishTests.test_recent_fallback_discloses_scope_and_disables_handoff) ... ok
+test_reduce_motion_environment_is_instant (test_ui_polish.TkPolishTests.test_reduce_motion_environment_is_instant) ... ok
+test_reopened_dialog_reuses_private_style (test_ui_polish.TkPolishTests.test_reopened_dialog_reuses_private_style) ... ok
+test_rounded_background_corners_match_the_previous_pixels (test_ui_polish.TkPolishTests.test_rounded_background_corners_match_the_previous_pixels) ... ok
+test_rounded_backgrounds_have_a_bounded_tile_count (test_ui_polish.TkPolishTests.test_rounded_backgrounds_have_a_bounded_tile_count) ... ok
+test_session_toggle_stops_inflight_motion (test_ui_polish.TkPolishTests.test_session_toggle_stops_inflight_motion) ... ok
+test_slim_scrollbars_drag_in_both_directions (test_ui_polish.TkPolishTests.test_slim_scrollbars_drag_in_both_directions) ... ok
+test_unmap_cancels_timer (test_ui_polish.TkPolishTests.test_unmap_cancels_timer) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 5.799s
+
+OK

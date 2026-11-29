@@ -1,0 +1,36 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_statistics_log_at_minimum_size_and_desktop_scales (test_workbench_gui.WorkbenchStatisticsScalingTests.test_statistics_log_at_minimum_size_and_desktop_scales) ... ok
+test_today_empty_snapshot_visible_before_scan_with_workbench_theme (test_workbench_gui.WorkbenchStatisticsScalingTests.test_today_empty_snapshot_visible_before_scan_with_workbench_theme) ... synthetic empty-preview timing {"release": [{"at": 398700.4222642, "text": "截至 11-29 14:59 · 暂无 · 核对中", "text_width": 350, "label_width": 354, "geometry": {"root": {"ok": true, "visible": true, "rect": [28, 51, 1008, 731]}, "canvas": {"ok": true, "visible": true, "rect": [281, 171, 970, 473]}, "title": {"ok": true, "visible": true, "rect": [291, 364, 645, 399]}}}], "scan": {"at": 398700.4539062, "geometry": {"root": {"ok": true, "visible": true, "rect": [28, 51, 1008, 731]}, "canvas": {"ok": true, "visible": true, "rect": [281, 171, 970, 473]}, "title": {"ok": true, "visible": true, "rect": [291, 364, 645, 399]}}}, "click": 398700.2717911}
+ok
+test_background_identity_change_blocks_new_prompts_and_preserves_draft (test_workbench_gui.WorkbenchTests.test_background_identity_change_blocks_new_prompts_and_preserves_draft) ... ok
+test_cancel_source_change_has_no_persisted_or_runtime_change (test_workbench_gui.WorkbenchTests.test_cancel_source_change_has_no_persisted_or_runtime_change) ... ok
+test_changing_model_checks_unedited_effort (test_workbench_gui.WorkbenchTests.test_changing_model_checks_unedited_effort) ... ok
+test_child_inheritance_uses_new_main_model (test_workbench_gui.WorkbenchTests.test_child_inheritance_uses_new_main_model) ... ok
+test_config_external_change_blocks_preview (test_workbench_gui.WorkbenchTests.test_config_external_change_blocks_preview) ... ok
+test_directory_and_policy_save_rebinds_monitor (test_workbench_gui.WorkbenchTests.test_directory_and_policy_save_rebinds_monitor) ... ok
+test_empty_verified_effort_list_does_not_offer_unsupported_values (test_workbench_gui.WorkbenchTests.test_empty_verified_effort_list_does_not_offer_unsupported_values) ... ok
+test_existing_statistics_cache_activates_on_startup (test_workbench_gui.WorkbenchTests.test_existing_statistics_cache_activates_on_startup) ... ok
+test_floating_actions_fit_actual_shell_styles (test_workbench_gui.WorkbenchTests.test_floating_actions_fit_actual_shell_styles) ... ok
+test_floating_selected_mode_follows_qingxu_only (test_workbench_gui.WorkbenchTests.test_floating_selected_mode_follows_qingxu_only) ... ok
+test_handoff_primary_actions_fit_actual_shell_at_minimum_size (test_workbench_gui.WorkbenchTests.test_handoff_primary_actions_fit_actual_shell_at_minimum_size) ... ok
+test_handoff_three_editor_rows_fit_at_200_percent_before_construction (test_workbench_gui.WorkbenchTests.test_handoff_three_editor_rows_fit_at_200_percent_before_construction) ... ok
+test_main_model_write_is_previewed_applied_and_recoverable (test_workbench_gui.WorkbenchTests.test_main_model_write_is_previewed_applied_and_recoverable) ... ok
+test_missing_detail_does_not_erase_recent_rows (test_workbench_gui.WorkbenchTests.test_missing_detail_does_not_erase_recent_rows) ... ok
+test_navigation_shares_selection_and_statistics_is_independent (test_workbench_gui.WorkbenchTests.test_navigation_shares_selection_and_statistics_is_independent) ... ok
+test_numeric_preset_preserves_agent_selection (test_workbench_gui.WorkbenchTests.test_numeric_preset_preserves_agent_selection) ... ok
+test_old_worker_result_is_discarded_on_new_selection (test_workbench_gui.WorkbenchTests.test_old_worker_result_is_discarded_on_new_selection) ... ok
+test_page_switch_does_not_show_another_pages_status (test_workbench_gui.WorkbenchTests.test_page_switch_does_not_show_another_pages_status) ... ok
+test_picker_stays_usable_at_high_dpi_and_minimum_width (test_workbench_gui.WorkbenchTests.test_picker_stays_usable_at_high_dpi_and_minimum_width) ... ok
+test_recommended_numbers_are_reference_and_custom_uses_existing_value (test_workbench_gui.WorkbenchTests.test_recommended_numbers_are_reference_and_custom_uses_existing_value) ... ok
+test_settings_controls_fit_and_open_knowledge_at_minimum_size (test_workbench_gui.WorkbenchTests.test_settings_controls_fit_and_open_knowledge_at_minimum_size) ... ok
+test_sidebar_controls_fit_at_minimum_window (test_workbench_gui.WorkbenchTests.test_sidebar_controls_fit_at_minimum_window) ... ok
+test_statistics_first_rows_fit_at_150_percent_with_context_warning (test_workbench_gui.WorkbenchTests.test_statistics_first_rows_fit_at_150_percent_with_context_warning) ... ok
+test_switch_cancel_keeps_exact_draft_and_chat (test_workbench_gui.WorkbenchTests.test_switch_cancel_keeps_exact_draft_and_chat) ... ok
+test_today_cost_and_cached_startup (test_workbench_gui.WorkbenchTests.test_today_cost_and_cached_startup) ... ok
+test_unconnected_snapshot_does_not_read_collector (test_workbench_gui.WorkbenchTests.test_unconnected_snapshot_does_not_read_collector) ... ok
+test_workbench_registers_native_window_icon (test_workbench_gui.WorkbenchTests.test_workbench_registers_native_window_icon) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 57.223s
+
+OK

@@ -2,11 +2,11 @@
 
 轻续是一个 Windows 本地工作台。它按项目和聊天呈现本机 Codex 的用量参考，提醒何时整理上下文，并把短交接保存为可在新会话读回的 Markdown。
 
-**当前版本** 0.12.0-ui-rc2 · Quiet UI 全页面重排；用量统计在小窗口和高缩放下压紧布局，优先显示请求日志。
+**候选版本** 0.12.0-ui-rc3 · 优化 Windows 页面响应和高缩放布局；用量统计优先显示请求日志。Windows 自动回归与本机原位更新已完成；实际100%/200%缩放与隔离登录的真实接续暂缓，远端安装包状态以版本记录为准。
 
 [新版界面、交互规则与验收截图](docs/design/quiet/README.md)
 
-Windows x64 便携包位于 `install/`，解压后运行 `轻续.exe`。
+[下载 0.12.0-ui-rc3 Windows x64 便携包](install/Qingxu-0.12.0-ui-rc3-Windows-x64.zip)，完整解压后运行 `轻续.exe`；历史包保留在 `install/`。
 
 左侧「用量与费用」汇总本机请求。可运行 `Preview-Billing.cmd` 体验合成数据。[计费使用指南](docs/BILLING-USER-GUIDE.md) · [计费工程交接](docs/BILLING-HANDOFF.md) · [界面验收](docs/verification/0.11.3-rc1/README.md)
 
@@ -14,25 +14,29 @@ Windows x64 便携包位于 `install/`，解压后运行 `轻续.exe`。
 
 这版统一主窗、模板弹窗和悬浮窗的双环标识。按钮通过颜色反馈点击，精简悬浮窗按字体和内容调整大小。设计素材与状态映射见 [Apple UI v2](docs/design/apple-ui-v2/README.md)。
 
-[Windows 安装包目录](install/) · [下载便携 ZIP](install/Qingxu-0.12.0-ui-rc2-Windows-x64.zip) · [本机验收结果](docs/verification/0.12.0-ui-rc2/README.md)
+[已发布安装包目录](install/) · [候选本机验收记录](docs/verification/0.12.0-ui-rc3/README.md)
 
 ![Quiet UI 实际 Tk 截图，合成数据](docs/design/quiet/screens/01-statistics.png)
 
 ## 快速开始
 
 1. 下载并完整解压 `install/` 中的 Windows x64 便携包，双击 `轻续.exe`；也可从源码运行 `Preview-Billing.cmd` 或 `Start-Qingxu.cmd`。
-2. 正常启动会列出本机 Codex 项目和聊天。使用自定义数据位置时，可在「偏好设置 → 目录与提醒」调整。无知识库时可以直接接续。
+2. 正常启动会列出本机 Codex 项目和聊天。使用自定义数据位置时，可在「设置 → 目录与提醒」调整。无知识库时可以直接接续。
 3. 在顶部选择项目和聊天。「当前会话」显示最近请求参考、来源和四条最近活动。按需打开悬浮窗。
-4. 在「用量与费用」同步本机记录，选择时间和范围；「全部」显示逐日热力图，其他时间使用柱状图。
-5. 在「会话接续」把旧聊指令发给所选会话，粘贴或导入摘要。默认可直接复制带摘要的指令，发送给同项目的新聊。需要留档或用文件引用时，保存为 Markdown。
+4. 在「用量与费用」查看本机日志并选择时间和范围。「全部」显示逐日热力图，其他时间使用柱状图。有已核对的索引时先显示一批请求，随后更新完整统计。
+5. 在「会话接续」复制提示词发给旧聊，再粘贴它回复的摘要。复制带摘要的新聊提示词，发送给同项目的新聊即可继续。需要留档或让新聊读取文件时，在摘要页保存为 Markdown。
 6. 在「Codex 配置」确认目标文件并选择数值方案，再调整压缩、输出及主/子 Agent。勾选后先预览，再备份并应用。轻续提醒与 Codex 自动压缩参数分别保存。
 
 ## 数据与边界
 
+用量统计读取所选 Codex 目录下 `sessions` 和 `archived_sessions` 中的 `.jsonl` / `.jsonl.zst` 逐请求用量记录；供应商和模型取请求记录、会话元数据或当时的轮次上下文，项目和聊天名称由日志与本机聊天元数据关联。缺失字段显示未知，累计上下文快照不会冒充逐请求明细。轻续将结果索引在自己的本地数据目录，价格按本机价目表估算；也支持导入请求数据。
+
 - 最近请求、聊天累计、日志字节、ccusage 快照各有口径。未知、过期、真实零和压缩后待测分别展示。悬浮窗跟随轻续所选或本机记录的最近活动。
 - EXE 默认在 `%LOCALAPPDATA%\Qingxu` 保存自己的偏好、备份和日志，源码默认使用 `work/qingxu/data`。可用 `QINGXU_DATA_DIR` 隔离轻续数据，用 `QINGXU_CODEX_HOME` 指定初始 Codex 来源。更换绑定目录无需迁移已有文件。
-- 摘要校验所选项目、工作路径、来源会话和哈希。文件引用要求新会话具备读取交接文件的权限。携带摘要可以直接在提示词中恢复任务状态。
+- 带来源标记的摘要会核对项目和目录；同项目不同来源聊天会提示核对。普通直接粘贴的摘要无法自动验证来源，请自行确认；已保存的交接会读回并校验正文哈希。文件引用要求新会话有读取交接文件的权限。
 - 普通 Markdown、Obsidian 和 ccusage 是可选接入。项目知识模板按勾选的分类创建缺失文件。消息由使用者发送，知识更新受实际授权约束。配置备份可能含凭据，应留在本机。
+- 侧栏今日金额按本机时区统计当前已加载请求，使用当前本地价目表估算；点击「今日」会切换时间，但沿用统计页面的范围、模型和时区等筛选，两处金额可能不同。较大金额以 `≈` 缩写，鼠标悬停或键盘聚焦时显示完整金额，`*` 表示部分记录未计价。请求表时间显示到分钟，大额估价显示到分；双击或选中请求后按 Enter 可查看原始时间和详细估价。
+- 已核对的历史快照可先显示最多 12 条请求供参考，随后同步计算；空快照不代表实际用量为零。统计页的「同步用量」更新计费数据，顶部项目选择器的「刷新」更新项目和聊天列表。
 
 ## 从源码运行
 
@@ -49,6 +53,8 @@ py -3 -B .\tools\demo-current.py --root $demoRoot --check
 Windows x64 构建使用 [锁定依赖](tools/requirements-build.txt)。在已安装该依赖的 Python 环境运行 `py -3 -B .\tools\build-windows.py --output <新目录>`，或使用 `Build-Windows.cmd <新目录>`。
 
 ## 项目资料
+
+[贡献与提交规范](docs/贡献与提交规范.md) · [版本记录](docs/版本记录.md) · [本轮统计和接续复审](docs/变更记录/QX-20261126-01.md)
 
 - [使用指南](docs/USER-GUIDE.md) · [计费使用指南](docs/BILLING-USER-GUIDE.md) · [接手入口](START-HERE.md) · [工程交接](docs/ENGINEERING-HANDOFF.md)
 - [rc4 Windows 验收](docs/verification/0.11.0-billing-rc4/README.md) · [0.11.1 Windows 验收](docs/verification/0.11.1-rc1/README.md) · [0.11.2 Windows 验收](docs/verification/0.11.2-rc1/README.md)

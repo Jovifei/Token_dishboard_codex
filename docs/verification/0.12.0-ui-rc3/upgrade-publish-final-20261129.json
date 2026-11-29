@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "mode": "synthetic only",
+  "baseline": "previous v4 synthetic installation; actual installed manifest not independently read",
+  "baseline_manifest_sha256": "763c2d7d6f3e3ff3895f2525ac85d5c5dcfcb580a611429ac378206568d32f82",
+  "target": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-b7f35db-d5dccaaac5084d5ebd72dee4abbe056a\\installed",
+  "backup_failure": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-b7f35db-d5dccaaac5084d5ebd72dee4abbe056a\\backup-failure",
+  "backup_success": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-b7f35db-d5dccaaac5084d5ebd72dee4abbe056a\\backup-success",
+  "source_stable_34": true,
+  "changed_files_since_v4": [
+    "ui_billing.py"
+  ],
+  "ui_billing_sha256": "0b5537c913d5a3b8f06704bf40d66883abef9159b7b0545d3be5a2300988b1b9",
+  "rollback_at_file": 17,
+  "rollback_34_and_manifest": true,
+  "backup_each_34_and_manifest": true,
+  "new_files_34_and_manifest": true,
+  "synthetic_data_sentinels_preserved": 3,
+  "candidate_manifest_sha256": "4dcb35c217443c763b09fb383ed53011aa847e3380be261f9318d4ae8e6a4388",
+  "helper_sha256": "ab255989814151f91014580c1f1f0e27bda7785b8e1e2d539a3a3d62b2f77f6c",
+  "result": {
+    "status": "installed",
+    "files": 34,
+    "version": "0.12.0-ui-rc3",
+    "backup": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-b7f35db-d5dccaaac5084d5ebd72dee4abbe056a\\backup-success",
+    "manifest_sha256": "518793ac4496e92b498c2f329b0f9b57fb55298a42385bb159e74aec01dd4e76"
+  },
+  "not_verified": [
+    "affected Windows regression",
+    "new package and frozen EXE",
+    "actual installation or current actual manifest",
+    "actual process race",
+    "power failure",
+    "desktop shortcut"
+  ]
+}

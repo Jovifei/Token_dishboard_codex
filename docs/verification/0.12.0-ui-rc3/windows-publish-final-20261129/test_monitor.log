@@ -1,0 +1,22 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_alerts_are_per_chat_deduplicated_and_can_escalate (test_monitor.PollingTests.test_alerts_are_per_chat_deduplicated_and_can_escalate) ... ok
+test_bound_recent_records_pin_selection_and_never_read_totals (test_monitor.PollingTests.test_bound_recent_records_pin_selection_and_never_read_totals) ... ok
+test_completed_worker_result_cannot_alert_after_policy_changed (test_monitor.PollingTests.test_completed_worker_result_cannot_alert_after_policy_changed) ... ok
+test_delayed_delivery_and_disabled_policy_never_notify (test_monitor.PollingTests.test_delayed_delivery_and_disabled_policy_never_notify) ... ok
+test_error_preserves_explicit_last_known_without_reusing_progress (test_monitor.PollingTests.test_error_preserves_explicit_last_known_without_reusing_progress) ... ok
+test_snooze_and_pause_never_leak_to_another_chat (test_monitor.PollingTests.test_snooze_and_pause_never_leak_to_another_chat) ... ok
+test_zero_is_read_from_local_log_and_duplicate_does_not_refresh_it (test_monitor.RealLogZeroTest.test_zero_is_read_from_local_log_and_duplicate_does_not_refresh_it) ... ok
+test_compaction_clears_old_progress_then_accepts_new_measurement (test_monitor.ThresholdTests.test_compaction_clears_old_progress_then_accepts_new_measurement) ... ok
+test_custom_modes_and_invalid_policy (test_monitor.ThresholdTests.test_custom_modes_and_invalid_policy) ... ok
+test_inconsistent_limit_does_not_produce_false_official_claim (test_monitor.ThresholdTests.test_inconsistent_limit_does_not_produce_false_official_claim) ... ok
+test_official_does_not_treat_file_override_as_official (test_monitor.ThresholdTests.test_official_does_not_treat_file_override_as_official) ... ok
+test_runtime_file_and_recommendation_are_distinct (test_monitor.ThresholdTests.test_runtime_file_and_recommendation_are_distinct) ... ok
+test_stale_and_future_samples_never_notify (test_monitor.ThresholdTests.test_stale_and_future_samples_never_notify) ... ok
+test_unknown_is_not_zero_and_explicit_zero_is_ready (test_monitor.ThresholdTests.test_unknown_is_not_zero_and_explicit_zero_is_ready) ... ok
+test_warning_and_exceeded_values_have_different_semantics (test_monitor.ThresholdTests.test_warning_and_exceeded_values_have_different_semantics) ... ok
+test_window_fallback_is_a_local_rule_not_an_official_threshold (test_monitor.ThresholdTests.test_window_fallback_is_a_local_rule_not_an_official_threshold) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.048s
+
+OK

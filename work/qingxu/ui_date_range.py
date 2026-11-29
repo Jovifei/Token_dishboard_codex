@@ -20,10 +20,10 @@ def _parse_day(value):
 
 
 def _parse_clock(value):
-    if not re.fullmatch(r"\d{2}:\d{2}", value):
+    if not re.fullmatch(r"[0-9]{2}:[0-9]{2}", value):
         raise ValueError("时间请使用 24 小时制 HH:MM 格式。")
     try:
-        return time.fromisoformat(value)
+        return time(int(value[:2]), int(value[3:]))
     except ValueError as exc:
         raise ValueError("时间无效，请检查小时和分钟。") from exc
 
@@ -66,6 +66,24 @@ def custom_bounds(start, end, start_time, end_time, now, tz_label, follow_now=Fa
     return first, last, beginning, ending
 
 
+def _install_date_styles(widget):
+    style = ttk.Style(widget)
+    root = widget._root()
+    theme = style.theme_use()
+    installed = getattr(root, "_qingxu_date_popup_themes", set())
+    if theme not in installed:
+        style.configure("Popup.TFrame", background="#FFFFFF")
+        style.configure("Popup.TLabel", background="#FFFFFF", foreground="#626772")
+        style.configure("Popup.TCheckbutton", background="#FFFFFF", foreground="#626772")
+        style.map("Popup.TCheckbutton", background=[("active", "#FFFFFF")])
+        style.configure("Calendar.TFrame", background="#F0F0F3")
+        style.configure("Calendar.TLabel", background="#F0F0F3", foreground="#303238")
+        style.configure("DateApply.TButton", background="#F97316", foreground="#FFFFFF", padding=(16, 6), width=12)
+        style.map("DateApply.TButton", background=[("active", "#EA6810"), ("pressed", "#D85E0C")],
+                  foreground=[("!disabled", "#FFFFFF")])
+        root._qingxu_date_popup_themes = installed | {theme}
+
+
 class DateRangeButton(DropButton):
     def __init__(self, parent, *, presets, period, start, end, start_time, end_time,
                  follow_now, timezone_label, on_apply, on_error):
@@ -75,19 +93,59 @@ class DateRangeButton(DropButton):
         self.follow_now, self.timezone_label = follow_now, timezone_label
         self.on_apply, self.on_error = on_apply, on_error
         self.popup = None
+        self._warm_job = None
         super().__init__(parent, textvariable=period, command=self.open)
+        _install_date_styles(self)
+        self.bind("<Map>", self._queue_warm, add="+")
+
+    def _popup_size(self):
+        scale = float(self.tk.call("tk", "scaling")) / (96 / 72)
+        return min(round(620 * scale), max(380, self.winfo_toplevel().winfo_width() - 24)), round(328 * scale)
+
+    def _ensure_popup(self):
+        key = (ttk.Style(self).theme_use(), float(self.tk.call("tk", "scaling")))
+        if self.popup is not None and self.popup.winfo_exists() and self.popup._style_key != key:
+            self.popup.destroy()
+        if self.popup is None or not self.popup.winfo_exists():
+            self.popup = DateRangePopup(self)
+            self.popup._style_key = key
+            self.popup.close(restore_focus=False)
+        return self.popup
+
+    def _queue_warm(self, _event):
+        if self._warm_job is None:
+            self._warm_job = self.after_idle(self._warm_popup)
+
+    def _warm_popup(self):
+        self._warm_job = None
+        if not self.winfo_viewable() or (self.popup is not None and not self.popup._closed):
+            return
+        popup = self._ensure_popup()
+        width, height = self._popup_size()
+        max_width, max_height = popup.capacity()
+        # Lay out native children while withdrawn; first display then avoids mapping each new control.
+        popup.geometry(f"{min(width, max_width)}x{min(height, max_height)}")
+
+    def destroy(self):
+        if self._warm_job is not None:
+            self.after_cancel(self._warm_job)
+            self._warm_job = None
+        super().destroy()
 
     def open(self):
         if self.instate(("disabled",)):
             return
-        if self.popup is not None and self.popup.winfo_exists():
+        if self._warm_job is not None:
+            self.after_cancel(self._warm_job)
+            self._warm_job = None
+        if self.popup is not None and self.popup.winfo_exists() and not self.popup._closed:
             self.popup.close()
             return
-        self.popup = popup = DateRangePopup(self)
-        scale = float(self.tk.call("tk", "scaling")) / (96 / 72)
+        popup = self._ensure_popup()
+        popup._reset_draft()
         first_choice = next(iter(popup.preset_buttons.values()), popup.start_entry)
-        width = min(round(620 * scale), max(380, self.winfo_toplevel().winfo_width() - 24))
-        popup.present(first_choice, align="right", width=width, height=round(328 * scale))
+        width, height = self._popup_size()
+        popup.present(first_choice, align="right", width=width, height=height)
 
 
 class DateRangePopup(Popover):
@@ -106,32 +164,39 @@ class DateRangePopup(Popover):
         self.draft_end_time = tk.StringVar(self, value=button.end_time.get())
         self.draft_follow_now = tk.BooleanVar(self, value=button.follow_now.get())
         self.error_text = tk.StringVar(self)
+        self._build()
+        self._draft_traces = []
+        self._reset_draft()
+
+    def _reset_draft(self):
+        self._setting = True
+        try:
+            for name in ("period", "start", "end", "start_time", "end_time", "follow_now"):
+                getattr(self, "draft_" + name).set(getattr(self.button, name).get())
+            self.error_text.set("")
+        finally:
+            self._setting = False
         try:
             selected = _parse_day(self.draft_start.get())
         except ValueError:
-            selected = datetime.now(timezone.utc).astimezone(fixed_timezone(button.timezone_label.get())).date()
+            selected = datetime.now(timezone.utc).astimezone(fixed_timezone(self.button.timezone_label.get())).date()
         self.month = selected.replace(day=1)
-        self._build()
-        for variable in (self.draft_start, self.draft_end, self.draft_start_time,
-                         self.draft_end_time, self.draft_follow_now):
-            variable.trace_add("write", self._edited)
-        if self.draft_period.get() in button.presets:
+        self._set_active("start")
+        if self.canvas.yview()[0]:
+            self.canvas.yview_moveto(0)
+        if self.draft_period.get() in self.button.presets:
             self.choose_preset(self.draft_period.get())
         else:
             self._sync_follow()
             self._calendar()
+        if self._draft_traces:
+            return
+        for variable in (self.draft_start, self.draft_end, self.draft_start_time,
+                         self.draft_end_time, self.draft_follow_now):
+            self._draft_traces.append((variable, variable.trace_add("write", self._edited)))
 
     def _build(self):
-        style = ttk.Style(self)
-        style.configure("Popup.TFrame", background="#FFFFFF")
-        style.configure("Popup.TLabel", background="#FFFFFF", foreground="#626772")
-        style.configure("Popup.TCheckbutton", background="#FFFFFF", foreground="#626772")
-        style.map("Popup.TCheckbutton", background=[("active", "#FFFFFF")])
-        style.configure("Calendar.TFrame", background="#F0F0F3")
-        style.configure("Calendar.TLabel", background="#F0F0F3", foreground="#303238")
-        style.configure("DateApply.TButton", background="#F97316", foreground="#FFFFFF", padding=(16, 6), width=12)
-        style.map("DateApply.TButton", background=[("active", "#EA6810"), ("pressed", "#D85E0C")],
-                  foreground=[("!disabled", "#FFFFFF")])
+        _install_date_styles(self)
 
         footer = ttk.Frame(self, style="Popup.TFrame", padding=(12, 6, 12, 10))
         footer.pack(side="bottom", fill="x")
@@ -192,7 +257,8 @@ class DateRangePopup(Popover):
         self._day_cells = []
         for index in range(42):
             cell = tk.Button(self.calendar_grid, width=3, activebackground="#FFD1AF", activeforeground="#303238",
-                             relief="flat", borderwidth=0, highlightthickness=1, cursor="hand2")
+                             relief="flat", borderwidth=0, highlightthickness=1, cursor="hand2",
+                             command=lambda value=index: self._select_cell(value))
             cell.grid(row=index // 7 + 1, column=index % 7, sticky="nsew", padx=1, pady=1)
             self._day_cells.append(cell)
         self.columns.bind("<Configure>", self._layout_columns)
@@ -257,27 +323,37 @@ class DateRangePopup(Popover):
     def _set_active(self, endpoint):
         self._active_endpoint = endpoint
         for name, group in self._endpoint_fields.items():
-            group.configure(style="ActiveDateField.TFrame" if name == endpoint else "DateField.TFrame")
+            style = "ActiveDateField.TFrame" if name == endpoint else "DateField.TFrame"
+            if str(group.cget("style")) != style:
+                group.configure(style=style)
 
     def _sync_follow(self):
         state = "disabled" if self.draft_follow_now.get() else "normal"
-        self.end_entry.configure(state=state)
-        self.end_clock_entry.configure(state=state)
+        for entry in (self.end_entry, self.end_clock_entry):
+            if str(entry.cget("state")) != state:
+                entry.configure(state=state)
 
     def _edited(self, *_args):
         if self._setting:
             return
-        self.draft_period.set("自定义")
-        self.error_text.set("")
+        if self.draft_period.get() != "自定义":
+            self.draft_period.set("自定义")
+        if self.error_text.get():
+            self.error_text.set("")
         self._sync_follow()
         self._style_presets()
+        if _args and _args[0] not in (str(self.draft_start), str(self.draft_end)):
+            return
         if self._calendar_after:
             self.after_cancel(self._calendar_after)
         self._calendar_after = self.after_idle(self._calendar)
 
     def _style_presets(self):
+        selected = self.draft_period.get()
         for kind, button in self.preset_buttons.items():
-            button.configure(style="Soft.TButton" if kind == self.draft_period.get() else "Outline.TButton")
+            style = "Soft.TButton" if kind == selected else "Outline.TButton"
+            if str(button.cget("style")) != style:
+                button.configure(style=style)
 
     def choose_preset(self, kind):
         now = datetime.now(timezone.utc)
@@ -319,7 +395,9 @@ class DateRangePopup(Popover):
             self.after_cancel(self._calendar_after)
         self._calendar_after = None
         self._style_presets()
-        self.month_label.configure(text=f"{self.month.year}年{self.month.month}月")
+        title = f"{self.month.year}年{self.month.month}月"
+        if str(self.month_label.cget("text")) != title:
+            self.month_label.configure(text=title)
         try:
             first = _parse_day(self.draft_start.get())
             last = _parse_day(self.draft_end.get())
@@ -328,16 +406,25 @@ class DateRangePopup(Popover):
         days = list(calendar.Calendar(firstweekday=6).itermonthdays3(self.month.year, self.month.month))
         for index, cell in enumerate(self._day_cells):
             if index >= len(days) or not 1 <= days[index][0] <= 9999:
-                cell.grid_remove()
+                if cell.winfo_manager() == "grid":
+                    cell.grid_remove()
                 continue
             day = date(*days[index])
             endpoint = day == first or day == last
             in_range = first is not None and last is not None and first <= day <= last
             background = "#F97316" if endpoint else "#E2E3E8" if in_range else "#F0F0F3"
             foreground = "#FFFFFF" if endpoint else "#303238" if day.month == self.month.month else "#90939B"
-            cell.configure(text=str(day.day), background=background, foreground=foreground,
-                           command=lambda value=day: self.select_day(value))
-            cell.grid()
+            state = (day, background, foreground)
+            if getattr(cell, "_qingxu_day_state", None) != state:
+                cell.configure(text=str(day.day), background=background, foreground=foreground)
+                cell._qingxu_day_state = state
+            if cell.winfo_manager() != "grid":
+                cell.grid()
+
+    def _select_cell(self, index):
+        cell = self._day_cells[index]
+        if not self._closed and cell.winfo_manager() == "grid":
+            self.select_day(cell._qingxu_day_state[0])
 
     def select_day(self, selected):
         if isinstance(selected, str):
@@ -362,6 +449,8 @@ class DateRangePopup(Popover):
         self._calendar()
 
     def apply(self):
+        if self._closed:
+            return "break"
         kind = self.draft_period.get()
         if kind == "自定义":
             try:
@@ -386,8 +475,21 @@ class DateRangePopup(Popover):
     def cancel(self):
         return self.close()
 
-    def destroy(self):
+    def _disconnect_draft(self):
+        for variable, callback in self._draft_traces:
+            variable.trace_remove("write", callback)
+        self._draft_traces.clear()
         if self._calendar_after:
             self.after_cancel(self._calendar_after)
             self._calendar_after = None
+
+    def _dismiss(self):
+        self._disconnect_draft()
+        self._cancel_pending()
+        if self.grab_current() is self:
+            self.grab_release()
+        self.withdraw()
+
+    def destroy(self):
+        self._disconnect_draft()
         super().destroy()

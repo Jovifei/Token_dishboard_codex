@@ -19,15 +19,22 @@ FOCUS = "#176BC0"
 
 def rounded_image(master, fill, outline, radius=6):
     """A small stretchable surface. The center can grow around native text."""
-    size = radius * 2 + 3
+    # Ttk tiles the center; a one-pixel tile makes large frames expensive to redraw on Windows.
+    size = max(64, radius * 2 + 3)
     image = tk.PhotoImage(master=master, width=size, height=size)
-    for y in range(size):
-        dy = max(radius - y, y - (size - radius - 1), 0)
+    image._qingxu_element_size = radius * 2 + 3
+    if size > radius * 2:
+        image.put(outline, to=(0, radius, size, size - radius))
+        if radius:
+            image.put(fill, to=(1, radius, size - 1, size - radius))
+    for y in range(radius):
+        dy = radius - y
         start = radius - isqrt(radius * radius - dy * dy)
-        image.put(outline, to=(start, y, size - start, y + 1))
-        if dy < radius:
-            inner = radius - isqrt((radius - 1) ** 2 - dy * dy)
-            image.put(fill, to=(inner, y, size - inner, y + 1))
+        for row in (y, size - 1 - y):
+            image.put(outline, to=(start, row, size - start, row + 1))
+            if dy < radius:
+                inner = radius - isqrt((radius - 1) ** 2 - dy * dy)
+                image.put(fill, to=(inner, row, size - inner, row + 1))
     return image
 
 
@@ -47,6 +54,9 @@ def install_controls(widget):
         return picture
 
     def element(name, image, *states, **options):
+        if hasattr(image, "_qingxu_element_size"):
+            options.setdefault("width", image._qingxu_element_size)
+            options.setdefault("height", image._qingxu_element_size)
         style.element_create(name, "image", image, *states, **options)
 
     for name, normal in (("Outline", "#CFD2DA"), ("Ghost", WHITE), ("Soft", HOVER)):
@@ -116,17 +126,15 @@ def install_controls(widget):
     style.configure("Line.TNotebook.Tab", padding=(11, 5), foreground=MUTED, font="TkDefaultFont")
     style.map("Line.TNotebook.Tab", foreground=[("selected", INK), ("active", INK)])
 
-    element("QingxuHeading.cell", rule(LINE, "bottom"),
-            ("active", rule(LINE, "bottom", HOVER)), border=(0, 0, 0, 2), sticky="nsew")
-    element("QingxuTree.row", rule("#E7E8EC", "bottom"),
-            ("selected", rule("#D5E2F3", "bottom", "#E9F0FA")), border=(0, 0, 0, 2), sticky="nsew")
-    style.layout("Usage.Treeview.Heading", [
-        ("QingxuHeading.cell", {"sticky": "nsew", "children": [
-            ("Treeheading.padding", {"sticky": "nsew", "children": [
-                ("Treeheading.text", {"sticky": "we"})]})]})])
-    style.layout("Usage.Treeview.Row", [("QingxuTree.row", {"sticky": "nsew"})])
-    style.configure("Usage.Treeview", background=WHITE, fieldbackground=WHITE, borderwidth=0)
-    style.configure("Usage.Treeview.Heading", font="TkDefaultFont", foreground=MUTED, padding=(5, 5))
+    # Image-backed table cells amplify Windows redraw cost on large views.
+    style.layout("Usage.Treeview.Heading", style.layout("Treeview.Heading"))
+    style.layout("Usage.Treeview.Row", style.layout("Treeview.Row"))
+    style.configure("Usage.Treeview", background=WHITE, fieldbackground=WHITE, borderwidth=0,
+                    bordercolor=WHITE, lightcolor=WHITE)
+    style.configure("Usage.Treeview.Heading", font="TkDefaultFont", foreground=MUTED,
+                    background=WHITE, padding=(5, 5), relief="flat", borderwidth=0)
+    style.map("Usage.Treeview.Heading", background=[("active", HOVER), ("!active", WHITE)],
+              relief=[("pressed", "flat"), ("!pressed", "flat")])
     style.map("Usage.Treeview", background=[("selected", "#E9F0FA")], foreground=[("selected", INK)])
 
     for name, fill, outline in (("DateField", WHITE, LINE), ("ActiveDateField", WHITE, "#F97316"),
@@ -136,16 +144,16 @@ def install_controls(widget):
         style.configure(name + ".TFrame", background=fill)
 
     for axis in ("Vertical", "Horizontal"):
-        prefix = "Qingxu" + axis
-        track = tk.PhotoImage(master=root, width=8, height=8)
-        track.put(WHITE, to=(0, 0, 8, 8))
-        images.append(track)
-        element(prefix + ".trough", track, sticky="nsew")
-        element(prefix + ".thumb", surface("#CCCED5", "#CCCED5", 2),
-                ("active", surface("#AAAEB8", "#AAAEB8", 2)), border=3, sticky="nsew")
-        style.layout("Slim." + axis + ".TScrollbar", [
-            (prefix + ".trough", {"sticky": "nsew", "children": [
-                (prefix + ".thumb", {"expand": True, "sticky": "ns" if axis == "Vertical" else "ew"})]})])
+        name = "Slim." + axis + ".TScrollbar"
+        prefix = axis + ".Scrollbar"
+        style.layout(name, [
+            (prefix + ".trough", {"sticky": "ns" if axis == "Vertical" else "ew", "children": [
+                (prefix + ".thumb", {"expand": True, "sticky": "nsew"})]})])
+        style.configure(name, background="#CCCED5", troughcolor=WHITE, bordercolor="#CCCED5",
+                        lightcolor="#CCCED5", darkcolor="#CCCED5", relief="flat",
+                        borderwidth=0, width=max(8, round(root.winfo_fpixels("5p"))))
+        style.map(name, background=[("active", "#AAAEB8"), ("!active", "#CCCED5")],
+                  relief=[("pressed", "flat"), ("!pressed", "flat")])
 
 
 class DropButton(ttk.Button):
@@ -193,6 +201,11 @@ class Popover(tk.Toplevel):
         self.anchor = anchor
         self._bounds = work_area(anchor)
         self._focus_job = None
+        self._present_job = None
+        self._initial_focus = None
+        self._anchor_was_viewable = False
+        self._closed = False
+        self.bind("<Map>", self._mapped)
         self._previous_grab = anchor.grab_current()
         self._previous_status = self._previous_grab.grab_status() if self._previous_grab else None
         self._anchor_binding = anchor.bind("<Unmap>", self._anchor_unmapped, add="+")
@@ -207,7 +220,24 @@ class Popover(tk.Toplevel):
         return max(1, right - left - 16), max(1, height - 8)
 
     def present(self, focus, *, align="left", width=None, height=None):
-        self.update_idletasks()
+        # Let the main loop settle geometry without draining unrelated UI work in the click callback.
+        self._closed = False
+        self._bounds = work_area(self.anchor)
+        self._previous_grab = self.anchor.grab_current()
+        self._previous_status = self._previous_grab.grab_status() if self._previous_grab else None
+        self._anchor_was_viewable = bool(self.anchor.winfo_viewable())
+        if self._present_job is not None:
+            self.after_cancel(self._present_job)
+        self._present_job = self.after_idle(
+            lambda: self._present(focus, align=align, width=width, height=height))
+
+    def _present(self, focus, *, align, width, height):
+        self._present_job = None
+        if (not self.anchor.winfo_exists() or not self.anchor.winfo_toplevel().winfo_viewable()
+                or (self._anchor_was_viewable and not self.anchor.winfo_viewable())):
+            self.close(restore_focus=False)
+            return
+        self._initial_focus = focus
         left, top, right, bottom = self._bounds
         max_width, max_height = self.capacity()
         width = min(width or self.winfo_reqwidth(), max_width)
@@ -222,9 +252,22 @@ class Popover(tk.Toplevel):
         self.geometry(f"{width}x{height}+{x}+{y}")
         self.deiconify()
         self.lift()
-        self.update_idletasks()
-        self.grab_set()
-        focus.focus_set()
+
+    def _mapped(self, event):
+        if event.widget is self and self._initial_focus is not None:
+            self._present_job = self.after_idle(self._finish_present)
+
+    def _finish_present(self):
+        self._present_job = None
+        if self._closed:
+            return
+        if not self.anchor.winfo_viewable():
+            self.close(restore_focus=False)
+            return
+        focus, self._initial_focus = self._initial_focus, None
+        if focus is not None and focus.winfo_exists():
+            self.grab_set()
+            focus.focus_set()
 
     def _outside_click(self, event):
         x, y = self.winfo_rootx(), self.winfo_rooty()
@@ -232,25 +275,32 @@ class Popover(tk.Toplevel):
             return self.close()
 
     def _focus_out(self, _event):
+        if self._closed or self._initial_focus is not None:
+            return
         if self._focus_job is None and self.winfo_exists():
             self._focus_job = self.after_idle(self._check_focus)
 
     def _check_focus(self):
         self._focus_job = None
+        if self._closed:
+            return
         focused = self.focus_displayof()
         if focused is None or focused.winfo_toplevel() != self:
             self.close(restore_focus=False)
 
     def _anchor_unmapped(self, _event):
-        self.close(restore_focus=False)
+        if self._present_job is None or self._anchor_was_viewable:
+            self.close(restore_focus=False)
 
     def close(self, *, restore_focus=True):
         anchor = self.anchor
-        if not self.winfo_exists():
+        if not self.winfo_exists() or self._closed:
             return "break"
-        self.destroy()
+        self._closed = True
+        self._dismiss()
         previous = self._previous_grab
-        if previous is not None and previous.winfo_viewable() and anchor.grab_current() is None:
+        if (previous is not None and previous.winfo_exists() and previous.winfo_viewable()
+                and anchor.grab_current() is None):
             if self._previous_status == "global":
                 previous.grab_set_global()
             else:
@@ -259,10 +309,21 @@ class Popover(tk.Toplevel):
             anchor.focus_set()
         return "break"
 
-    def destroy(self):
+    def _dismiss(self):
+        self.destroy()
+
+    def _cancel_pending(self):
+        if self._present_job is not None:
+            self.after_cancel(self._present_job)
+            self._present_job = None
+        self._initial_focus = None
         if self._focus_job is not None:
             self.after_cancel(self._focus_job)
             self._focus_job = None
+
+    def destroy(self):
+        self._closed = True
+        self._cancel_pending()
         if self.anchor.winfo_exists():
             self.anchor.unbind("<Unmap>", self._anchor_binding)
         super().destroy()

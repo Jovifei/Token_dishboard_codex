@@ -1,0 +1,21 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_pause_is_visible_without_erasing_the_measurement (test_ui_monitor.PresentationTests.test_pause_is_visible_without_erasing_the_measurement) ... ok
+test_stale_progress_is_explicitly_last_known (test_ui_monitor.PresentationTests.test_stale_progress_is_explicitly_last_known) ... ok
+test_unknown_and_real_zero_are_visibly_different (test_ui_monitor.PresentationTests.test_unknown_and_real_zero_are_visibly_different) ... ok
+test_unknown_threshold_can_still_have_a_measured_ratio (test_ui_monitor.PresentationTests.test_unknown_threshold_can_still_have_a_measured_ratio) ... ok
+test_catalog_preserves_the_original_detailed_tree (test_ui_monitor.TkControlTests.test_catalog_preserves_the_original_detailed_tree) ... ok
+test_float_four_rows_and_actions_fit (test_ui_monitor.TkControlTests.test_float_four_rows_and_actions_fit) ... ok
+test_float_hide_and_compact_do_not_close_root (test_ui_monitor.TkControlTests.test_float_hide_and_compact_do_not_close_root) ... ok
+test_float_selection_recent_mode_and_declined_switch (test_ui_monitor.TkControlTests.test_float_selection_recent_mode_and_declined_switch) ... ok
+test_four_usage_views_and_handoff_button_states (test_ui_monitor.TkControlTests.test_four_usage_views_and_handoff_button_states) ... ok
+test_missing_snapshot_clears_old_values (test_ui_monitor.TkControlTests.test_missing_snapshot_clears_old_values) ... ok
+test_old_result_cannot_fill_a_new_chat_progress (test_ui_monitor.TkControlTests.test_old_result_cannot_fill_a_new_chat_progress) ... ok
+test_overview_actions_and_measurement_fit_at_windows_scaling (test_ui_monitor.TkControlTests.test_overview_actions_and_measurement_fit_at_windows_scaling) ... ok
+test_refresh_disables_until_result_or_timeout (test_ui_monitor.TkControlTests.test_refresh_disables_until_result_or_timeout) ... ok
+test_snooze_only_targets_the_selected_visible_chat (test_ui_monitor.TkControlTests.test_snooze_only_targets_the_selected_visible_chat) ... ok
+test_wide_overview_shows_four_rows_and_reflows_when_narrow (test_ui_monitor.TkControlTests.test_wide_overview_shows_four_rows_and_reflows_when_narrow) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 32.556s
+
+OK

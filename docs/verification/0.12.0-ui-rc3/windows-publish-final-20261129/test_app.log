@@ -1,0 +1,41 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_append_knowledge_keeps_the_handoff_editor_edits (test_app.AppTests.test_append_knowledge_keeps_the_handoff_editor_edits) ... ok
+test_cancel_replacement_preserves_manual_prompt_edit (test_app.AppTests.test_cancel_replacement_preserves_manual_prompt_edit) ... ok
+test_content_sources_shares_use_bytes_and_clear_on_switch (test_app.AppTests.test_content_sources_shares_use_bytes_and_clear_on_switch) ... ok
+test_custom_thresholds_are_model_specific (test_app.AppTests.test_custom_thresholds_are_model_specific) ... ok
+test_dashboard_and_failed_refresh_clear_stale_values (test_app.AppTests.test_dashboard_and_failed_refresh_clear_stale_values) ... ok
+test_decline_close_keeps_window (test_app.AppTests.test_decline_close_keeps_window) ... ok
+test_decline_switch_keeps_exact_chat_with_shared_project (test_app.AppTests.test_decline_switch_keeps_exact_chat_with_shared_project) ... ok
+test_decline_switch_preserves_edits_and_project (test_app.AppTests.test_decline_switch_preserves_edits_and_project) ... ok
+test_generate_and_copy_restore (test_app.AppTests.test_generate_and_copy_restore) ... ok
+test_knowledge_prompt_is_scoped_editable_and_never_writes (test_app.AppTests.test_knowledge_prompt_is_scoped_editable_and_never_writes) ... ok
+test_missing_metadata_at_start_does_not_block_with_modal (test_app.AppTests.test_missing_metadata_at_start_does_not_block_with_modal) ... ok
+test_official_mode_apply_to_copy_and_restore (test_app.AppTests.test_official_mode_apply_to_copy_and_restore) ... ok
+test_pasted_summary_does_not_write_private_checkpoint (test_app.AppTests.test_pasted_summary_does_not_write_private_checkpoint) ... ok
+test_presets_keep_custom_and_preview_only (test_app.AppTests.test_presets_keep_custom_and_preview_only) ... ok
+test_project_defaults_to_latest_without_reading_notes (test_app.AppTests.test_project_defaults_to_latest_without_reading_notes) ... ok
+test_project_then_chat_and_recent_with_unsaved_cancellation (test_app.AppTests.test_project_then_chat_and_recent_with_unsaved_cancellation) ... ok
+test_read_config_populates_current_values_without_enabling_changes (test_app.AppTests.test_read_config_populates_current_values_without_enabling_changes) ... ok
+test_recommended_preview_and_apply_to_copy (test_app.AppTests.test_recommended_preview_and_apply_to_copy) ... ok
+test_reminder_threshold_persists_and_pause_disables_flash (test_app.AppTests.test_reminder_threshold_persists_and_pause_disables_flash) ... ok
+test_restore_reads_checkpoint_saved_while_window_stays_open (test_app.AppTests.test_restore_reads_checkpoint_saved_while_window_stays_open) ... ok
+test_sort_numeric_not_lexical_and_zero_usage (test_app.AppTests.test_sort_numeric_not_lexical_and_zero_usage) ... ok
+test_taskbar_flashes_once_per_alert_episode (test_app.AppTests.test_taskbar_flashes_once_per_alert_episode) ... ok
+test_three_workspaces (test_app.AppTests.test_three_workspaces) ... ok
+test_unregistered_chat_can_restore_user_pasted_summary_without_writes (test_app.AppTests.test_unregistered_chat_can_restore_user_pasted_summary_without_writes) ... ok
+test_unregistered_chat_copies_manual_summary_without_writes (test_app.AppTests.test_unregistered_chat_copies_manual_summary_without_writes) ... ok
+test_unregistered_restore_rejects_oversize_summary (test_app.AppTests.test_unregistered_restore_rejects_oversize_summary) ... ok
+test_usage_tree_uses_all_catalog_chats_and_restores_selection (test_app.AppTests.test_usage_tree_uses_all_catalog_chats_and_restores_selection) ... ok
+test_write_child_defaults_to_copy_and_show_readback (test_app.AppTests.test_write_child_defaults_to_copy_and_show_readback) ... ok
+test_config_conflict_and_foreign_values_preserved (test_app.ConfigTests.test_config_conflict_and_foreign_values_preserved) ... ok
+test_config_preflight_and_receipt_tampering (test_app.ConfigTests.test_config_preflight_and_receipt_tampering) ... ok
+test_persistent_backup_reopen_restore (test_app.ConfigTests.test_persistent_backup_reopen_restore) ... ok
+test_prepared_receipt_survives_interrupted_status_update (test_app.ConfigTests.test_prepared_receipt_survives_interrupted_status_update) ... ok
+test_importing_launcher_does_not_change_interval_or_start_app (test_app.LauncherSwitchIntervalTests.test_importing_launcher_does_not_change_interval_or_start_app) ... ok
+test_launcher_limits_only_windows_without_raising_smaller_values (test_app.LauncherSwitchIntervalTests.test_launcher_limits_only_windows_without_raising_smaller_values) ... ok
+test_launcher_starts_when_switch_api_is_unavailable (test_app.LauncherSwitchIntervalTests.test_launcher_starts_when_switch_api_is_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 19.395s
+
+OK

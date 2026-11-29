@@ -1,0 +1,10 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_ico (test_ui_brand_motion.BrandTests.test_ico) ... ok
+test_png_and_svg (test_ui_brand_motion.BrandTests.test_png_and_svg) ... ok
+test_brand_window_and_tree (test_ui_brand_motion.MotionTests.test_brand_window_and_tree) ... ok
+test_no_depth_or_geometry_change (test_ui_brand_motion.MotionTests.test_no_depth_or_geometry_change) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.819s
+
+OK
