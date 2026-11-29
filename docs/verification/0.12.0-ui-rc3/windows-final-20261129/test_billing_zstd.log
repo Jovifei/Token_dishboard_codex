@@ -1,0 +1,19 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_appended_frame_adds_new_request_without_duplicates (test_billing_zstd.CompressedIndexTests.test_appended_frame_adds_new_request_without_duplicates) ... ok
+test_archive_changed_during_read_is_retried_without_stale_events (test_billing_zstd.CompressedIndexTests.test_archive_changed_during_read_is_retried_without_stale_events) ... ok
+test_cancel_during_archive_can_retry_and_release_file (test_billing_zstd.CompressedIndexTests.test_cancel_during_archive_can_retry_and_release_file) ... ok
+test_complete_frame_with_no_final_newline (test_billing_zstd.CompressedIndexTests.test_complete_frame_with_no_final_newline) ... ok
+test_compressed_symlink_is_not_followed (test_billing_zstd.CompressedIndexTests.test_compressed_symlink_is_not_followed) ... skipped 'symlink permissions unavailable'
+test_concatenated_frames_preserve_context (test_billing_zstd.CompressedIndexTests.test_concatenated_frames_preserve_context) ... ok
+test_conflicting_plain_and_compressed_copies_are_excluded (test_billing_zstd.CompressedIndexTests.test_conflicting_plain_and_compressed_copies_are_excluded) ... ok
+test_damaged_archives_are_reported_and_cannot_retain_old_events (test_billing_zstd.CompressedIndexTests.test_damaged_archives_are_reported_and_cannot_retain_old_events) ... ok
+test_long_request_is_excluded_and_chat_body_never_enters_cache (test_billing_zstd.CompressedIndexTests.test_long_request_is_excluded_and_chat_body_never_enters_cache) ... ok
+test_plain_and_compressed_copy_deduplicate (test_billing_zstd.CompressedIndexTests.test_plain_and_compressed_copy_deduplicate) ... ok
+test_replaced_and_deleted_archive_removes_obsolete_events (test_billing_zstd.CompressedIndexTests.test_replaced_and_deleted_archive_removes_obsolete_events) ... ok
+test_small_budget_eventually_completes_and_preserves_turn_models (test_billing_zstd.CompressedIndexTests.test_small_budget_eventually_completes_and_preserves_turn_models) ... ok
+test_missing_decoder_reports_gap_and_keeps_plain_log_usable (test_billing_zstd.MissingDecoderTests.test_missing_decoder_reports_gap_and_keeps_plain_log_usable) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.965s
+
+OK (skipped=1)

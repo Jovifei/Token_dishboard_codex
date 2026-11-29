@@ -1,0 +1,7 @@
+# 最终独立源码评审
+
+基线PR #4：74ff38b620ba252a5418d8f15a720258f86c16dc。两次只读评审分别覆盖共享弹层/日期缓存生命周期及候选统计快照来源、异步任务丢弃、项目隔离、价格版本和关闭。曾发现并修复日期lambda回调积累；最终未发现确定P0/P1/P2阻断。未以静态评审冒充GUI/真实提供商验收。
+
+- ui_controls.py：77be43e930875ab7a9cf9d06dc4ea30848ac5deffe42fc2265fa0a094190bb60
+- ui_date_range.py：2ee727630d3bee320166d44325236fb17017392111e5a2f548ec283665b4dc3b
+- ui_billing.py：63168e99c6af7518e2c7b0f292e8e6a50dfdb01bae0c4176df089d900f1df7fc

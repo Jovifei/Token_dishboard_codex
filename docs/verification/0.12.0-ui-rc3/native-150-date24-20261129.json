@@ -1,0 +1,173 @@
+{
+  "phase": "全部",
+  "cases": {
+    "近 7 天": {
+      "header_visible": true,
+      "columns": [
+        "time",
+        "model",
+        "input",
+        "output",
+        "cached",
+        "cost"
+      ],
+      "column_headings": [
+        "时间",
+        "模型",
+        "输入",
+        "输出",
+        "缓存命中",
+        "估算价格"
+      ],
+      "fully_visible_rows_all_columns": 4,
+      "viewport_logical_screen": [
+        261,
+        471,
+        946,
+        666
+      ],
+      "table_logical_screen": [
+        261,
+        471,
+        946,
+        827
+      ],
+      "elapsed_ms": 2218.5,
+      "requests": 84,
+      "chart_period": "day"
+    },
+    "全部": {
+      "header_visible": true,
+      "columns": [
+        "time",
+        "model",
+        "input",
+        "output",
+        "cached",
+        "cost"
+      ],
+      "column_headings": [
+        "时间",
+        "模型",
+        "输入",
+        "输出",
+        "缓存命中",
+        "估算价格"
+      ],
+      "fully_visible_rows_all_columns": 4,
+      "viewport_logical_screen": [
+        261,
+        475,
+        946,
+        670
+      ],
+      "table_logical_screen": [
+        261,
+        475,
+        946,
+        831
+      ],
+      "elapsed_ms": 170.5,
+      "requests": 84,
+      "chart_period": "heatmap"
+    }
+  },
+  "error": null,
+  "native": {
+    "monitor_scale_percent": 150,
+    "window_dpi_awareness": "unaware",
+    "window_dpi": 96,
+    "tk_dpi": 96.05,
+    "tk_geometry": [
+      980,
+      680
+    ],
+    "logical_client_screen_corners": [
+      [
+        28,
+        51
+      ],
+      [
+        1008,
+        731
+      ]
+    ],
+    "physical_client_screen_corners": [
+      [
+        42,
+        77
+      ],
+      [
+        1512,
+        1097
+      ]
+    ]
+  },
+  "case_started": 347924.2557904,
+  "native_final": {
+    "monitor_scale_percent": 150,
+    "window_dpi_awareness": "unaware",
+    "window_dpi": 96,
+    "tk_dpi": 96.05,
+    "tk_geometry": [
+      980,
+      680
+    ],
+    "logical_client_screen_corners": [
+      [
+        28,
+        51
+      ],
+      [
+        1008,
+        731
+      ]
+    ],
+    "physical_client_screen_corners": [
+      [
+        42,
+        77
+      ],
+      [
+        1512,
+        1097
+      ]
+    ]
+  },
+  "source_sha256": {
+    "tools/fixtures/demo.py": "677762165dbc1a0c9de344b78034bd8d4dc51ce1d6e755ecea6e5ac71b3d78cf",
+    "work/qingxu/app.py": "1148a9a2d6537f4f79c5700c23497c655ea991ce1ab76263ce0e426974f4cac9",
+    "work/qingxu/billing.py": "6ea924d2de089a298a0e639f6925b9d931a0c331ff77c2c0fb6f7a178e07e3e3",
+    "work/qingxu/billing_index.py": "1b31b630657b4ec36f02177f7ab27c227117bdc9e389f69d16270c65921a25de",
+    "work/qingxu/chats.py": "5a9674ea8b4bdc8c8c1054289a85ed89860e6a61e54a3c617e54003beb87bb25",
+    "work/qingxu/config_store.py": "efcca5245eb88bf3f5e65497d030f331b4bf617753aadfced9a6143afab980a6",
+    "work/qingxu/context_usage.py": "00ab1ca931e703359a00fe7d20154ee53b6f99b5065238faecdb547969582c5d",
+    "work/qingxu/core.py": "1c6d212fdea8b8cfef314c67771838c928e39875c112bc3530872a19623d5722",
+    "work/qingxu/dashboard.py": "1220df50a0a3f92947fc7e5777ad03e058b12f8d1e4436bd22c5e04f4e28a3b4",
+    "work/qingxu/handoff.py": "0437b2782d29f525c29c1dad0b2d406a768827264acef4358e905c495d15a933",
+    "work/qingxu/knowledge.py": "9d7e29eed4f7cfafab5521405715f7af57305d9cc68ac6da2936f0899cda8b0b",
+    "work/qingxu/launch.pyw": "3fe60e304b8c4e6e04c796360754415c461ea8d741c7915e540abe76176fb9f7",
+    "work/qingxu/monitor.py": "9144d0d3b89e2e873695375b977992aaf9c7cd72104fa39cf5c5ec3b2bb2dd29",
+    "work/qingxu/preferences.py": "e9c16048e60c1b964d848b65135b6b587aca98ee9da0da7557c63fd79e0f37cc",
+    "work/qingxu/privacy.py": "20777841a907adcb84261cca2ff3382e454662b72358485ac5bc3f31062fdca8",
+    "work/qingxu/prompts.py": "9558d1286ef83806edc53d59cbac5ed3c3bc5ca2b96314bb93ebfe8586fef5f2",
+    "work/qingxu/qingxu.ico": "10b5e65a2a5161ad69d565c465b328de301a117e53fe68495c677aa45b99aa71",
+    "work/qingxu/relay.py": "930ba3d4fb801553183e58af36803f937193d9a25f47a1ce5b378f7288ce3226",
+    "work/qingxu/sync.py": "6ac5be6ed34f6885329843ce0f6f0cafbc9cfcd15218b94f2a669d865b124bd8",
+    "work/qingxu/ui_billing.py": "d101f9f295972a177d160bf50762547d705b1b735f1964915e5ceac52a895855",
+    "work/qingxu/ui_brand.py": "e6d3b282f683fad6a29a1c71527624320708b1b477a15d627e38e97071194446",
+    "work/qingxu/ui_controls.py": "d28531ca3bae73d560d200f6aafdca97df9cb8b1b55f47509db07e1a6713989c",
+    "work/qingxu/ui_date_range.py": "7a3ef6060416a3f045ab7733acbdf1d1c107a6d903f1c663ad1b1a1e489b5290",
+    "work/qingxu/ui_handoff.py": "3f43ce148dc0d46cfca681356ed128d0afb8813b8c87b2e3d85ffb90974e7848",
+    "work/qingxu/ui_monitor.py": "be9f1126bceffe589442f25aa449cdfe4bc67535f63a6ac8be2d3b0d4f847d35",
+    "work/qingxu/ui_motion.py": "c952a6a2ef641eb1f4e8929a03290566334f96ca882e4f68209bb79fa69f25c8",
+    "work/qingxu/ui_preferences.py": "2f868d14ddfb57bcc4a783d33a766be1297853551c117af20c4128b48bdcf3f8",
+    "work/qingxu/ui_quiet.py": "c5f38324d7b0dbe1232ac42fa43c2e192d5b7e681ac52445c91eb856e792f0cc",
+    "work/qingxu/usage.py": "a6dc4a0f281b26eeaf5f1ba497eb40f3a0429e7e30fa3ea97ebae174fb58655c",
+    "work/qingxu/workbench.py": "9133bc32860ec36f729ec36e9c0f754baf7c40348a422c8f29c8ff7be5313ae0"
+  },
+  "source_stable": true,
+  "started_from": "candidate workbench source; synthetic relay and data",
+  "system_or_tk_settings_changed": false,
+  "utc": "2026-11-28T16:53:33.337866+00:00"
+}

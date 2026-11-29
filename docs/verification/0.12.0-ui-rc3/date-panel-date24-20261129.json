@@ -1,0 +1,29 @@
+{
+  "tests": 22,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "skip_details": [],
+  "before_sha256": {
+    "ui_date_range.py": "7a3ef6060416a3f045ab7733acbdf1d1c107a6d903f1c663ad1b1a1e489b5290",
+    "billing.py": "6ea924d2de089a298a0e639f6925b9d931a0c331ff77c2c0fb6f7a178e07e3e3",
+    "ui_billing.py": "d101f9f295972a177d160bf50762547d705b1b735f1964915e5ceac52a895855",
+    "ui_controls.py": "d28531ca3bae73d560d200f6aafdca97df9cb8b1b55f47509db07e1a6713989c",
+    "test_billing_periods.py": "8803fa5688637360350ca40458e947a20a7b8b6028cccc5f3f4c4438a9b2db84",
+    "test_usage_stats_ui.py": "7834b0b5e6984936325cc739e4f7f5a9e7ed8bfb513b259c6bcc96f512262c97",
+    "test_ui_billing.py": "4d5b5f86028a7cb8c29f8e9c2ac6c6d261908dcd38ca612304bd8d7e44c1983d"
+  },
+  "after_sha256": {
+    "ui_date_range.py": "7a3ef6060416a3f045ab7733acbdf1d1c107a6d903f1c663ad1b1a1e489b5290",
+    "billing.py": "6ea924d2de089a298a0e639f6925b9d931a0c331ff77c2c0fb6f7a178e07e3e3",
+    "ui_billing.py": "d101f9f295972a177d160bf50762547d705b1b735f1964915e5ceac52a895855",
+    "ui_controls.py": "d28531ca3bae73d560d200f6aafdca97df9cb8b1b55f47509db07e1a6713989c",
+    "test_billing_periods.py": "8803fa5688637360350ca40458e947a20a7b8b6028cccc5f3f4c4438a9b2db84",
+    "test_usage_stats_ui.py": "7834b0b5e6984936325cc739e4f7f5a9e7ed8bfb513b259c6bcc96f512262c97",
+    "test_ui_billing.py": "4d5b5f86028a7cb8c29f8e9c2ac6c6d261908dcd38ca612304bd8d7e44c1983d"
+  },
+  "source_unchanged": true,
+  "inactive_desktop": true,
+  "synthetic_only": true,
+  "success": true
+}

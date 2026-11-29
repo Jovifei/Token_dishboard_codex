@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "mode": "synthetic only",
+  "target": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-final-freeze-beda2a76fb194dcdb70643bea7b0d59a\\installed",
+  "backup_failure": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-final-freeze-beda2a76fb194dcdb70643bea7b0d59a\\backup-failure",
+  "backup_success": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-final-freeze-beda2a76fb194dcdb70643bea7b0d59a\\backup-success",
+  "source_stable_34": true,
+  "rollback_at_file": 17,
+  "rollback_34_and_manifest": true,
+  "backup_each_34_and_manifest": true,
+  "new_files_34_and_manifest": true,
+  "synthetic_data_sentinels_preserved": 3,
+  "candidate_manifest_sha256": "dcfbc1eeffb5f2816463e6bd5e41f1a7a9ee5c91782ee749b5b822211de174bb",
+  "helper_sha256": "ab255989814151f91014580c1f1f0e27bda7785b8e1e2d539a3a3d62b2f77f6c",
+  "result": {
+    "status": "installed",
+    "files": 34,
+    "version": "0.12.0-ui-rc3",
+    "backup": "E:\\project\\token_dasboard\\evidence\\2026-11-26-first-rows\\tmp\\upgrade-final-freeze-beda2a76fb194dcdb70643bea7b0d59a\\backup-success",
+    "manifest_sha256": "763c2d7d6f3e3ff3895f2525ac85d5c5dcfcb580a611429ac378206568d32f82"
+  },
+  "not_verified": [
+    "full Windows regression",
+    "new package and frozen EXE",
+    "actual install",
+    "real process race",
+    "power failure",
+    "desktop shortcut"
+  ]
+}

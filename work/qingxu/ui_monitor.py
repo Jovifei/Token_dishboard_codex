@@ -192,7 +192,7 @@ class UsagePanel(ttk.Frame):
         self.hero_status.pack(side="right", padx=(10, 0))
         self.hero_title_label = ttk.Label(top, textvariable=self.hero_title, style="Card.TLabel", justify="left")
         self.hero_title_label.pack(side="left", fill="x", expand=True)
-        number_row = ttk.Frame(hero, style="Card.TFrame")
+        number_row = self.number_row = ttk.Frame(hero, style="Card.TFrame")
         number_row.pack(fill="x", pady=(18, 10))
         self.hero_percent = ttk.Label(number_row, text="—", style="Card.TLabel",
                                       font=(family, 36 if getattr(app.root, "_qingxu_quiet", False) else 21, "bold"))
@@ -243,6 +243,7 @@ class UsagePanel(ttk.Frame):
         body.bind("<Configure>", self._layout_overview, add="+")
         self.recent_section.bind("<Configure>", self._wrap_recent)
         self._layout_overview()
+        self._compact_alert = False
         self.chat_usage = ChatDashboard(detail, app.choose_record, self._scroll_page)
         self.chat_usage.pack(fill="both", expand=True)
         snapshot_header = ttk.Frame(snapshot, style="App.TFrame")
@@ -263,6 +264,14 @@ class UsagePanel(ttk.Frame):
         if event.widget is self and self._refresh_timer:
             self.after_cancel(self._refresh_timer)
             self._refresh_timer = None
+
+    def set_compact_alert(self, compact):
+        if bool(compact) == self._compact_alert:
+            return
+        self._compact_alert = bool(compact)
+        self.hero.configure(padding=(16, 4) if compact else (22, 22))
+        self.number_row.pack_configure(pady=(2, 3) if compact else (18, 10))
+        self.actions.pack_configure(pady=(3, 3) if compact else (18, 14))
 
     def _layout_overview(self, event=None):
         width = event.width if event is not None else self.overview_body.winfo_width()

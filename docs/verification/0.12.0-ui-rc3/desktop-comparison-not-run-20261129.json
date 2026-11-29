@@ -1,0 +1,22 @@
+{
+  "variant": "noninput",
+  "test_count": 1,
+  "test_passed": true,
+  "elapsed_ms": 18626.449,
+  "window_safety": {
+    "before_map": true,
+    "after_map": false,
+    "same_handle": false,
+    "map_events": 1,
+    "observed_tk_disabled": true,
+    "observed_tk_toolwindow": true
+  },
+  "foreground_sampling": {
+    "samples": 1202,
+    "own_foreground_samples": 0,
+    "own_foreground_seen": false
+  },
+  "source_stable": true,
+  "overall_exit_code": 1,
+  "input_desktop_comparison_run": false
+}

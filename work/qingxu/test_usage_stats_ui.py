@@ -85,6 +85,336 @@ class UsageStatisticsUiTests(unittest.TestCase):
         self.panel._apply_period();self.panel.apply_filters()
         self.assertEqual((self.panel.start_time.get(),self.panel.end_time.get()),('08:15','17:42'))
 
+    def test_date_popup_rejects_24_hours_without_applying(self):
+        self.root.deiconify();self.root.update_idletasks()
+        button=self.panel.period_button
+        original=(self.panel.period.get(),self.panel.start.get(),self.panel.end.get(),
+                  self.panel.start_time.get(),self.panel.end_time.get())
+        errors=[];button.on_error=errors.append
+        button.open();self.root.update_idletasks()
+        popup=button.popup
+        try:
+            popup.draft_start.set('2026-11-10');popup.draft_end.set('2026-11-11')
+            popup.draft_start_time.set('24:00');popup.draft_end_time.set('23:59')
+            popup.draft_follow_now.set(False);popup.draft_period.set('自定义')
+            popup.apply();self.root.update_idletasks()
+            self.assertTrue(popup.winfo_exists())
+            self.assertTrue(errors and '时间无效' in errors[0])
+            self.assertEqual((self.panel.period.get(),self.panel.start.get(),self.panel.end.get(),
+                              self.panel.start_time.get(),self.panel.end_time.get()),original)
+        finally:
+            if popup.winfo_exists():popup.cancel()
+
+    def test_open_date_popup_does_not_drain_unrelated_idle_work(self):
+        self.root.deiconify();self.root.update()
+        pending=[]
+        self.root.after_idle(lambda:pending.append('processed'))
+        self.panel.period_button.open()
+        self.assertEqual(pending,[])
+        self.root.update_idletasks()
+        popup=self.panel.period_button.popup
+        self.assertTrue(popup.winfo_viewable())
+        self.assertEqual(pending,['processed'])
+        self.root.update()
+        self.assertEqual(self.root.grab_current(),popup)
+        popup.cancel()
+        self.assertIsNone(self.root.grab_current())
+
+    def test_time_edits_do_not_rebuild_calendar_but_date_edits_do(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        button.open();self.root.update_idletasks()
+        popup=button.popup
+        calls=[]
+        original=popup._calendar
+        def counted():
+            calls.append(True)
+            return original()
+        popup._calendar=counted
+        popup.draft_start_time.set('08:15')
+        popup.draft_end_time.set('17:42')
+        self.root.update_idletasks()
+        self.assertEqual(calls,[])
+        self.assertEqual(popup.draft_period.get(),'自定义')
+        popup.draft_start.set('2026-11-10')
+        self.root.update_idletasks()
+        self.assertEqual(len(calls),1)
+        popup.cancel()
+
+    def test_closed_date_popup_releases_variable_callbacks(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        button.open();self.root.update_idletasks()
+        popup=button.popup
+        variables=[variable for variable,_ in popup._draft_traces]
+        self.assertTrue(all(variable.trace_info() for variable in variables))
+        popup.cancel()
+        self.assertTrue(all(not variable.trace_info() for variable in variables))
+        popup.draft_start.set('2026-12-01')
+        self.root.update_idletasks()
+
+    def test_close_date_popup_before_mapping_cancels_pending_show(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        button.open();popup=button.popup
+        popup.cancel()
+        self.root.update_idletasks()
+        self.assertEqual(popup.state(),'withdrawn')
+        self.assertIsNone(popup._present_job)
+        self.assertIsNone(self.root.grab_current())
+
+    def test_resizing_does_not_reinstall_global_dense_styles(self):
+        from unittest.mock import patch
+        writes=[]
+        original=ttk.Style.configure
+        def configure(style,name,*args,**kwargs):
+            if name.startswith('Dense.') and kwargs:
+                writes.append(name)
+            return original(style,name,*args,**kwargs)
+        with patch.object(ttk.Style,'configure',configure), \
+             patch.object(self.panel,'winfo_width',return_value=800), \
+             patch.object(self.panel,'winfo_height',return_value=600):
+            self.panel._fit_density()
+        self.assertEqual(writes,[])
+
+    def test_reopening_date_popup_does_not_reconfigure_global_styles(self):
+        from unittest.mock import patch
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        writes=[]
+        original=ttk.Style.configure
+        def configure(style,name,*args,**kwargs):
+            if name.startswith(('Popup.','Calendar.','DateApply.')) and kwargs:
+                writes.append(name)
+            return original(style,name,*args,**kwargs)
+        with patch.object(ttk.Style,'configure',configure):
+            button.open()
+        self.root.update_idletasks()
+        self.assertEqual(writes,[])
+        self.assertTrue(button.popup.winfo_viewable())
+        button.popup.cancel()
+        with patch.object(ttk.Style,'configure',configure):
+            button.open()
+        self.root.update_idletasks()
+        self.assertEqual(writes,[])
+        button.popup.cancel()
+
+    def test_parent_hidden_before_mapping_does_not_leave_popup(self):
+        self.root.deiconify();self.root.update()
+        self.panel.period_button.open()
+        popup=self.panel.period_button.popup
+        self.root.withdraw();self.root.update_idletasks()
+        self.assertEqual(popup.state(),'withdrawn')
+        self.assertIsNone(popup._present_job)
+        self.assertIsNone(self.root.grab_current())
+
+    def test_hidden_anchor_before_show_does_not_leave_popup_or_grab(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        self.assertTrue(button.winfo_viewable())
+        button.open();popup=button.popup
+        button.grid_remove()
+        self.root.update_idletasks()
+        self.assertEqual(popup.state(),'withdrawn')
+        self.assertIsNone(popup._present_job)
+        self.assertIsNone(self.root.grab_current())
+
+    def test_hidden_anchor_before_focus_does_not_leave_popup_or_grab(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        button.open();popup=button.popup
+        entered=[]
+        finish=popup._finish_present
+        def hide_before_focus():
+            entered.append(True)
+            button.grid_remove()
+            finish()
+        popup._finish_present=hide_before_focus
+        self.root.update()
+        self.assertEqual(entered,[True])
+        self.assertEqual(popup.state(),'withdrawn')
+        self.assertIsNone(popup._present_job)
+        self.assertIsNone(self.root.grab_current())
+
+
+    def test_date_popup_warms_hidden_without_grab_or_filter_changes(self):
+        button=self.panel.period_button
+        before=(button.period.get(),button.start.get(),button.end.get())
+        self.root.deiconify();self.root.update()
+        popup=button.popup
+        self.assertIsNotNone(popup)
+        self.assertEqual(popup.state(),'withdrawn')
+        self.assertIsNone(self.root.grab_current())
+        self.assertIsNone(popup._initial_focus)
+        self.assertEqual(popup._draft_traces,[])
+        self.assertEqual((button.period.get(),button.start.get(),button.end.get()),before)
+        cells=tuple(popup._day_cells)
+        for _ in range(3):
+            button.open();self.root.update()
+            self.assertIs(button.popup,popup)
+            self.assertEqual(tuple(popup._day_cells),cells)
+            self.assertEqual(self.root.grab_current(),popup)
+            self.assertEqual(len(popup._draft_traces),5)
+            popup.cancel();self.root.update()
+            self.assertEqual(popup._draft_traces,[])
+            self.assertEqual(popup.state(),'withdrawn')
+            self.assertIsNone(self.root.grab_current())
+
+    def test_reused_date_popup_discards_cancelled_draft_and_applies_once(self):
+        button=self.panel.period_button
+        self.root.deiconify();self.root.update()
+        button.open();self.root.update();popup=button.popup
+        popup.draft_start.set('2026-01-01');popup.draft_start_time.set('bad')
+        popup.error_text.set('previous error');popup._set_active('end')
+        popup.cancel();self.root.update()
+        button.period.set('自定义');button.start.set('2026-11-10');button.end.set('2026-11-11')
+        button.start_time.set('08:15');button.end_time.set('17:42');button.follow_now.set(False)
+        calls=[];button.on_apply=lambda:calls.append(True)
+        button.open();self.root.update()
+        self.assertIs(button.popup,popup)
+        self.assertEqual(popup.draft_start.get(),'2026-11-10')
+        self.assertEqual(popup.draft_start_time.get(),'08:15')
+        self.assertEqual(popup.error_text.get(),'')
+        self.assertEqual(popup._active_endpoint,'start')
+        popup.apply();self.root.update()
+        popup.apply();self.root.update()
+        self.assertEqual(calls,[True])
+        button.open();self.root.update()
+        self.assertEqual(popup.draft_end_time.get(),'17:42')
+        self.assertEqual(len(popup.draft_start.trace_info()),1)
+        popup.cancel()
+
+    def test_reused_date_popup_restores_current_grab_and_cleans_up_on_destroy(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        owner=tk.Toplevel(self.root);ttk.Entry(owner).pack();self.root.update()
+        owner.grab_set()
+        button.open();self.root.update();popup=button.popup
+        self.assertEqual(self.root.grab_current(),popup)
+        variables=[variable for variable,_ in popup._draft_traces]
+        popup.cancel();self.root.update()
+        self.assertEqual(self.root.grab_current(),owner)
+        owner.destroy()
+        button.open();self.root.update()
+        button.destroy();self.root.update()
+        self.assertFalse(popup.winfo_exists())
+        self.assertTrue(all(not variable.trace_info() for variable in variables))
+        self.assertIsNone(self.root.grab_current())
+
+    def test_reused_date_popup_keeps_escape_tab_and_return(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        for _ in range(2):
+            button.open();self.root.update();popup=button.popup
+            self.root.focus_force();popup.start_entry.focus_force();self.root.update()
+            popup.start_entry.event_generate('<Tab>');self.root.update()
+            self.assertEqual(self.root.focus_get(),popup.start_clock_entry)
+            popup.start_clock_entry.event_generate('<Escape>');self.root.update()
+            self.assertEqual(popup.state(),'withdrawn')
+            self.assertIsNone(self.root.grab_current())
+        calls=[];button.on_apply=lambda:calls.append(True)
+        button.open();self.root.update()
+        self.root.focus_force();popup.start_entry.focus_force();self.root.update()
+        popup.start_entry.event_generate('<Return>');self.root.update()
+        self.assertEqual(calls,[True])
+        self.assertEqual(popup.state(),'withdrawn')
+
+    def test_hidden_date_popup_rebuilds_after_tk_scale_changes(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button;old=button.popup
+        scale=float(self.root.tk.call('tk','scaling'))
+        try:
+            self.root.tk.call('tk','scaling',scale*1.1)
+            button.open();self.root.update()
+            self.assertIsNot(button.popup,old)
+            self.assertFalse(old.winfo_exists())
+            button.popup.cancel()
+        finally:self.root.tk.call('tk','scaling',scale)
+
+    def test_date_clock_edits_do_not_reconfigure_unchanged_controls(self):
+        from unittest.mock import patch
+        self.root.deiconify();self.root.update()
+        self.panel.period_button.open();self.root.update()
+        popup=self.panel.period_button.popup
+        popup.draft_period.set('自定义');popup._style_presets()
+        controls=(*popup.preset_buttons.values(),popup.end_entry,popup.end_clock_entry,
+                  *popup._endpoint_fields.values())
+        writes=[];original=ttk.Widget.configure
+        def configure(widget,*args,**kwargs):
+            if widget in controls and kwargs:writes.append((str(widget),kwargs))
+            return original(widget,*args,**kwargs)
+        with patch.object(ttk.Widget,'configure',configure):
+            popup.draft_start_time.set('08:15')
+            popup.draft_start_time.set('08:16')
+            popup._set_active('start')
+        self.assertEqual(writes,[])
+        self.assertEqual(popup.draft_start_time.get(),'08:16')
+        popup.cancel()
+
+    def test_unchanged_calendar_does_not_redraw_all_day_buttons(self):
+        from unittest.mock import patch
+        self.root.deiconify();self.root.update()
+        self.panel.period_button.open();self.root.update()
+        popup=self.panel.period_button.popup
+        writes=[];original=tk.Button.configure
+        def configure(widget,*args,**kwargs):
+            if widget in popup._day_cells and kwargs:writes.append(str(widget))
+            return original(widget,*args,**kwargs)
+        with patch.object(tk.Button,'configure',configure):
+            popup._calendar()
+            self.assertEqual(writes,[])
+            popup._move_month(1)
+            self.assertGreaterEqual(len(writes),28)
+            count=len(writes)
+            popup._calendar()
+            self.assertEqual(len(writes),count)
+        popup.cancel()
+
+    def test_cached_calendar_keeps_clicks_colors_and_year_boundaries_correct(self):
+        import calendar
+        from datetime import date
+        self.root.deiconify();self.root.update()
+        self.panel.period_button.open();self.root.update()
+        popup=self.panel.period_button.popup
+        popup.month=date(2026,2,1);popup._calendar()
+        self.assertFalse(popup._day_cells[34].winfo_manager())
+        unchanged=popup.draft_start.get()
+        popup._day_cells[34].invoke()
+        self.assertEqual(popup.draft_start.get(),unchanged)
+        popup.month=date(2026,3,1);popup._calendar()
+        popup._set_active('start');popup._day_cells[0].invoke()
+        self.assertEqual(popup.draft_start.get(),'2026-03-01')
+        days=list(calendar.Calendar(firstweekday=6).itermonthdays3(2026,3))
+        popup._set_active('start');popup._day_cells[34].invoke()
+        self.assertEqual(popup.draft_start.get(),date(*days[34]).isoformat())
+        for boundary in (date(1,1,1),date(9999,12,1)):
+            popup.month=boundary;popup._calendar()
+            visible=[cell for cell in popup._day_cells if cell.winfo_manager()]
+            self.assertTrue(visible)
+            self.assertTrue(all(1<=cell._qingxu_day_state[0].year<=9999 for cell in visible))
+        popup.month=date(2026,3,1)
+        popup.draft_start.set('2026-03-01');popup.draft_end.set('2026-03-10');popup._calendar()
+        self.assertEqual(popup._day_cells[0].cget('background'),'#F97316')
+        popup.draft_start.set('invalid');popup._calendar()
+        self.assertEqual(popup._day_cells[0].cget('background'),'#F0F0F3')
+        popup.draft_start.set('2026-03-01');popup._calendar()
+        self.assertEqual(popup._day_cells[0].cget('background'),'#F97316')
+        popup.cancel()
+
+    def test_reused_calendar_does_not_accumulate_tcl_click_commands(self):
+        self.root.deiconify();self.root.update()
+        button=self.panel.period_button
+        button.open();self.root.update();popup=button.popup
+        commands=[tuple(cell._tclCommands or ()) for cell in popup._day_cells]
+        self.assertTrue(all(len(row)==1 for row in commands))
+        for _ in range(6):
+            popup._move_month(1)
+            popup.cancel()
+            button.open()
+            self.assertIs(button.popup,popup)
+            self.assertEqual([tuple(cell._tclCommands or ()) for cell in popup._day_cells],commands)
+        popup.cancel();self.root.update()
+
     def test_more_metrics_fold_and_show_sample_coverage(self):
         panel=self.panel
         self.assertFalse(panel.more_metrics_visible)

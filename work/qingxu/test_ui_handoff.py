@@ -133,6 +133,17 @@ class HandoffPanelTests(unittest.TestCase):
         self.assertIn("未验证本地保存", self.clipboard[-1])
         self.assertFalse(self.app.handoff_store.root.exists())
 
+    def test_next_step_requires_a_received_summary(self):
+        self.select()
+        self.panel.show_step(2)
+        self.assertEqual(str(self.panel.next_new_button['state']), 'disabled')
+        self.panel.next_new_button.invoke()
+        self.assertEqual(self.panel.step.get(), 2)
+        self.enter_summary()
+        self.assertEqual(str(self.panel.next_new_button['state']), 'normal')
+        self.panel.next_new_button.invoke()
+        self.assertEqual(self.panel.step.get(), 3)
+
     def test_optional_goal_is_collapsed_and_keeps_edits_when_closed(self):
         self.select()
         self.enter_summary()
@@ -152,8 +163,8 @@ class HandoffPanelTests(unittest.TestCase):
 
     def test_additional_controls_are_available_when_expanded(self):
         self.select()
-        for step, label, control in ((1, "知识处理与模板", self.panel.policy_box),
-                                     (2, "更多摘要选项", self.panel.recent_button)):
+        for step, label, control in ((1, "知识库与指令模板", self.panel.policy_box),
+                                     (2, "读取历史或打开目录", self.panel.recent_button)):
             with self.subTest(step=step):
                 self.panel.show_step(step)
                 self.root.update()

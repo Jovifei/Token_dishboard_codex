@@ -1,0 +1,22 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_chinese_labels_become_backend_codes_without_model_calls (test_ui_preferences.FormTests.test_chinese_labels_become_backend_codes_without_model_calls) ... ok
+test_invalid_percent_is_rejected_without_clamping (test_ui_preferences.FormTests.test_invalid_percent_is_rejected_without_clamping) ... ok
+test_knowledge_categories_default_empty_and_reject_invalid_selection (test_ui_preferences.FormTests.test_knowledge_categories_default_empty_and_reject_invalid_selection) ... ok
+test_knowledge_disabled_and_reminder_paused_are_explicit (test_ui_preferences.FormTests.test_knowledge_disabled_and_reminder_paused_are_explicit) ... ok
+test_switching_from_invalid_custom_to_official_remains_possible (test_ui_preferences.FormTests.test_switching_from_invalid_custom_to_official_remains_possible) ... ok
+test_unknown_choices_and_non_boolean_enable_are_rejected (test_ui_preferences.FormTests.test_unknown_choices_and_non_boolean_enable_are_rejected) ... ok
+test_valid_token_threshold_and_plain_folder (test_ui_preferences.FormTests.test_valid_token_threshold_and_plain_folder) ... ok
+test_binding_requires_confirmation_and_limits_template_creation_to_current_project (test_ui_preferences.KnowledgeSettingsTests.test_binding_requires_confirmation_and_limits_template_creation_to_current_project) ... ok
+test_project_change_during_confirmation_does_not_bind (test_ui_preferences.KnowledgeSettingsTests.test_project_change_during_confirmation_does_not_bind) ... ok
+test_scrolled_settings_keep_keyboard_focus_visible (test_ui_preferences.KnowledgeSettingsTests.test_scrolled_settings_keep_keyboard_focus_visible) ... ok
+test_settings_change_during_template_confirmation_blocks_creation (test_ui_preferences.KnowledgeSettingsTests.test_settings_change_during_template_confirmation_blocks_creation) ... ok
+test_typing_another_folder_clears_previous_binding (test_ui_preferences.KnowledgeSettingsTests.test_typing_another_folder_clears_previous_binding) ... ok
+test_bad_form_never_invokes_app_write_and_keeps_user_text (test_ui_preferences.SaveStateTests.test_bad_form_never_invokes_app_write_and_keeps_user_text) ... ok
+test_directory_error_blocks_save_with_inline_message (test_ui_preferences.SaveStateTests.test_directory_error_blocks_save_with_inline_message) ... ok
+test_failed_write_keeps_draft_and_allows_retry (test_ui_preferences.SaveStateTests.test_failed_write_keeps_draft_and_allows_retry) ... ok
+test_save_creates_only_explicit_output_folders_and_reports_completion (test_ui_preferences.SaveStateTests.test_save_creates_only_explicit_output_folders_and_reports_completion) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.980s
+
+OK

@@ -1,13 +1,16 @@
 from collections import Counter
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
+import threading
 import unittest
+from unittest.mock import patch
 
 from billing_index import BillingIndex,consume
-from billing import Request
+from billing import Request, filter_requests
 
 THREAD='12345678-1111-4111-8111-111111111111'
 NOW='2026-11-11T01:00:00Z'
@@ -222,6 +225,216 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(len(first['requests']),1)
         second=self.scan();self.assertEqual(len(second['requests']),2)
         self.assertEqual(second['issues']['oversize_other_lines'],1)
+
+    def test_snapshot_missing_is_read_only_and_old_ledger_unchanged(self):
+        absent=self.root/'not-created'
+        self.assertIsNone(BillingIndex.query_snapshot(absent,self.home))
+        self.assertFalse(absent.exists())
+        self.assertIsNone(BillingIndex.query_snapshot(self.index.directory,self.home))
+        result=self.scan()
+        old_bytes=self.index.db.read_bytes()
+        receipt=self.index.publish_snapshot(self.home,result)
+        self.assertEqual(self.index.db.read_bytes(),old_bytes)
+        found=BillingIndex.query_snapshot(self.index.directory,self.home)
+        self.assertEqual(found['requests'],result['requests'])
+        self.assertEqual(found['source'],str(self.home))
+        self.assertEqual(found['as_of_utc'],result['synced_at'])
+        self.assertEqual(found['generation'],receipt['generation'])
+        self.assertEqual(found['snapshot_size'],1)
+        self.assertEqual(found['schema_version'],1)
+        self.assertEqual(found['issues'],result['issues'])
+
+    def test_snapshot_only_accepts_sealed_same_source_load(self):
+        result=self.scan()
+        with self.assertRaises(ValueError):self.index.publish_snapshot(self.home,dict(result))
+        with self.assertRaises(ValueError):self.index.publish_snapshot(self.root,result)
+        other=BillingIndex(self.root/'other-cache')
+        with self.assertRaises(ValueError):other.publish_snapshot(self.home,result)
+        result['requests'].append(Request.from_dict(self.imported('not-verified')))
+        result['issues']['forged']=1
+        self.index.publish_snapshot(self.home,result)
+        found=BillingIndex.query_snapshot(self.index.directory,self.home)
+        self.assertEqual([r.response_id for r in found['requests']],['response1'])
+        self.assertNotIn('forged',found['issues'])
+
+    def test_snapshot_matches_verified_filters_and_deserializes_only_limit(self):
+        beginning=datetime(2026,11,11,1,tzinfo=timezone.utc)
+        items=[meta(),ctx()]
+        for i in range(150):
+            item=event('r%03d'%i)
+            item['timestamp']=(beginning+timedelta(seconds=i)).isoformat()
+            items.append(item)
+        duplicate=event('duplicate')
+        conflict=event('conflict')
+        items.extend((duplicate,duplicate,conflict,event('conflict',model='different')))
+        write(self.log,items)
+        header=meta();header['payload'].update(id='other',cwd='/other')
+        write(self.home/'sessions'/'other.jsonl',[header,ctx('other-model'),event('other-request',thread_id='other')])
+        p=self.root/'import.json'
+        imported=self.imported('unassigned');imported['thread_id']='unknown'
+        p.write_text(json.dumps({'schema':'qingxu.requests.v1','requests':[imported]}),encoding='utf-8')
+        self.index.import_file(p)
+        database=self.home/'state.sqlite'
+        with closing(sqlite3.connect(database)) as con:
+            con.executescript('CREATE TABLE projects(id TEXT,name TEXT); CREATE TABLE threads(id TEXT,name TEXT,cwd TEXT,project_id TEXT,source TEXT);')
+            con.executemany('INSERT INTO projects VALUES (?,?)',[('p1','项目一'),('p2','项目二')])
+            con.executemany('INSERT INTO threads VALUES (?,?,?,?,?)',[(THREAD,'甲','/demo','p1','cli'),('other','乙','/other','p2','cli')])
+            con.commit()
+        result=self.index.scan(self.home,database)
+        self.assertGreater(result['issues']['duplicates'],0)
+        self.assertEqual(result['issues']['conflicts_excluded'],1)
+        self.index.publish_snapshot(self.home,result)
+        cases=({}, {'provider':'openai'}, {'model':'other-model'}, {'app_project_id':'p1'},
+               {'cwd':'/other','unassigned_only':False}, {'thread_id':'other'}, {'unassigned_only':True},
+               {'start_at':beginning+timedelta(seconds=40),'end_at':beginning+timedelta(seconds=60)})
+        for constraints in cases:
+            with self.subTest(constraints=constraints):
+                expected=filter_requests(result['requests'],**constraints)
+                with patch.object(Request,'from_dict',wraps=Request.from_dict) as decoded:
+                    found=BillingIndex.query_snapshot(self.index.directory,self.home,database=database,limit=7,**constraints)
+                self.assertEqual(found['requests'],expected[:7])
+                self.assertEqual(decoded.call_count,len(expected[:7]))
+                self.assertNotIn('conflict',[r.response_id for r in found['requests']])
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home,database=database,limit=0)['requests'],[])
+        with self.assertRaises(ValueError):BillingIndex.query_snapshot(self.index.directory,self.home,limit=-1)
+        with self.assertRaises(ValueError):BillingIndex.query_snapshot(self.index.directory,self.home,start_at=datetime(2026,1,1))
+        with self.assertRaises(ValueError):BillingIndex.query_snapshot(self.index.directory,self.home,start_at=beginning,end_at=beginning-timedelta(seconds=1))
+
+    def test_snapshot_cancel_rolls_back_and_reader_sees_previous_generation(self):
+        previous=self.scan();self.index.publish_snapshot(self.home,previous)
+        before=BillingIndex.query_snapshot(self.index.directory,self.home)
+        write(self.log,[event('new-%04d'%i) for i in range(600)],'a')
+        updated=self.scan()
+        class CancelAfterBatch:
+            def __init__(self):self.calls=0
+            def is_set(self):
+                self.calls+=1
+                return self.calls>=3
+        with self.assertRaises(InterruptedError):self.index.publish_snapshot(self.home,updated,stop=CancelAfterBatch())
+        unchanged=BillingIndex.query_snapshot(self.index.directory,self.home)
+        self.assertEqual(unchanged['generation'],before['generation'])
+        self.assertEqual(unchanged['requests'],before['requests'])
+
+        entered=threading.Event();release=threading.Event();failures=[]
+        class PauseDuringBatch:
+            def __init__(self):self.calls=0
+            def is_set(self):
+                self.calls+=1
+                if self.calls==3:
+                    entered.set()
+                    if not release.wait(10):raise RuntimeError('test publisher timed out')
+                return False
+        def publish():
+            try:self.index.publish_snapshot(self.home,updated,stop=PauseDuringBatch())
+            except BaseException as exc:failures.append(exc)
+        worker=threading.Thread(target=publish)
+        worker.start()
+        try:
+            self.assertTrue(entered.wait(10))
+            during=BillingIndex.query_snapshot(self.index.directory,self.home)
+            self.assertEqual(during['generation'],before['generation'])
+            self.assertEqual(during['requests'],before['requests'])
+        finally:
+            release.set();worker.join(10)
+        self.assertFalse(worker.is_alive())
+        self.assertFalse(failures)
+        after=BillingIndex.query_snapshot(self.index.directory,self.home)
+        self.assertNotEqual(after['generation'],before['generation'])
+        self.assertEqual(after['snapshot_size'],len(updated['requests']))
+
+    def test_snapshot_future_schema_not_read_or_overwritten(self):
+        result=self.scan();self.index.publish_snapshot(self.home,result)
+        path=self.index._snapshot_path(self.index.directory)
+        with closing(sqlite3.connect(path)) as con:
+            self.assertEqual(con.execute('PRAGMA journal_mode=DELETE').fetchone()[0].lower(),'delete')
+            con.execute('PRAGMA user_version=2');con.commit()
+        self.assertIsNone(BillingIndex.query_snapshot(self.index.directory,self.home))
+        with self.assertRaises(ValueError):self.index.publish_snapshot(self.home,result)
+        with closing(sqlite3.connect(path)) as con:
+            self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0],2)
+            self.assertEqual(con.execute('PRAGMA journal_mode').fetchone()[0].lower(),'delete')
+
+    def test_snapshot_unchanged_result_reuses_rows_and_updates_diagnostics(self):
+        first=self.scan();initial=self.index.publish_snapshot(self.home,first)
+        self.assertFalse(initial['reused'])
+        second=self.scan();self.assertEqual(second['issues']['bytes_read'],0)
+        class StopBeforeCommit:
+            def __init__(self):self.calls=0
+            def is_set(self):
+                self.calls+=1
+                return self.calls>=3
+        with self.assertRaises(InterruptedError):self.index.publish_snapshot(self.home,second,stop=StopBeforeCommit())
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home)['as_of_utc'],first['synced_at'])
+        updated=self.index.publish_snapshot(self.home,second)
+        self.assertTrue(updated['reused'])
+        self.assertEqual(updated['generation'],initial['generation'])
+        found=BillingIndex.query_snapshot(self.index.directory,self.home)
+        self.assertEqual(found['issues'],second['issues'])
+        self.assertEqual(found['as_of_utc'],second['synced_at'])
+        self.assertEqual(found['requests'],second['requests'])
+        with self.assertRaises(ValueError):self.index.publish_snapshot(self.home,first)
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home)['as_of_utc'],second['synced_at'])
+
+        # A v1 snapshot from an older build has no digest and must be safely rebuilt once.
+        path=self.index._snapshot_path(self.index.directory)
+        with closing(sqlite3.connect(path)) as con:
+            con.execute('DROP TABLE snapshot_digest');con.commit()
+        third=self.scan();rebuilt=self.index.publish_snapshot(self.home,third)
+        self.assertFalse(rebuilt['reused'])
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home)['requests'],third['requests'])
+
+    def test_snapshot_refreshes_on_new_event_and_relevant_project_mapping(self):
+        database=self.home/'state.sqlite'
+        with closing(sqlite3.connect(database)) as con:
+            con.executescript('CREATE TABLE projects(id TEXT,name TEXT); CREATE TABLE threads(id TEXT,name TEXT,cwd TEXT,project_id TEXT,source TEXT);')
+            con.executemany('INSERT INTO projects VALUES (?,?)',[('p1','原项目'),('p2','不相关项目')])
+            con.executemany('INSERT INTO threads VALUES (?,?,?,?,?)',[(THREAD,'甲','/demo','p1','cli'),('unused','乙','/unused','p2','cli')])
+            con.commit()
+        first=self.index.scan(self.home,database);published=self.index.publish_snapshot(self.home,first)
+        with closing(sqlite3.connect(database)) as con:
+            con.execute('UPDATE projects SET name=? WHERE id=?',('无关改名','p2'));con.commit()
+        irrelevant=self.index.scan(self.home,database)
+        reused=self.index.publish_snapshot(self.home,irrelevant)
+        self.assertTrue(reused['reused']);self.assertEqual(reused['generation'],published['generation'])
+        with closing(sqlite3.connect(database)) as con:
+            con.execute('UPDATE projects SET name=? WHERE id=?',('项目已改名','p1'));con.commit()
+        changed=self.index.scan(self.home,database)
+        remapped=self.index.publish_snapshot(self.home,changed)
+        self.assertFalse(remapped['reused']);self.assertNotEqual(remapped['generation'],published['generation'])
+        found=BillingIndex.query_snapshot(self.index.directory,self.home,database=database)
+        self.assertEqual(found['requests'][0].project,'项目已改名')
+        write(self.log,[event('new')],'a')
+        newer=self.index.scan(self.home,database)
+        changed_rows=self.index.publish_snapshot(self.home,newer)
+        self.assertFalse(changed_rows['reused'])
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home,database=database)['snapshot_size'],2)
+
+    def test_snapshot_binds_chat_database_and_preserves_separate_generations(self):
+        db_a=self.home/'a.sqlite';db_b=self.home/'b.sqlite'
+        for database,project_id,name in ((db_a,'p1','项目甲'),(db_b,'p2','项目乙')):
+            with closing(sqlite3.connect(database)) as con:
+                con.executescript('CREATE TABLE projects(id TEXT,name TEXT); CREATE TABLE threads(id TEXT,name TEXT,cwd TEXT,project_id TEXT,source TEXT);')
+                con.execute('INSERT INTO projects VALUES (?,?)',(project_id,name))
+                con.execute('INSERT INTO threads VALUES (?,?,?,?,?)',(THREAD,'聊天','/demo',project_id,'cli'))
+                con.commit()
+        older_a=self.index.scan(self.home,db_a)
+        newer_b=self.index.scan(self.home,db_b)
+        b=self.index.publish_snapshot(self.home,newer_b)
+        self.assertIsNone(BillingIndex.query_snapshot(self.index.directory,self.home,database=db_a))
+        self.assertIsNone(BillingIndex.query_snapshot(self.index.directory,self.home))
+        self.assertIsNone(BillingIndex.query_snapshot(self.index.directory,self.home,database=self.home/'c.sqlite'))
+        self.index.publish_snapshot(self.home,older_a)
+        found_b=BillingIndex.query_snapshot(self.index.directory,self.home,database=db_b)
+        found_a=BillingIndex.query_snapshot(self.index.directory,self.home,database=db_a)
+        self.assertEqual(found_b['generation'],b['generation'])
+        self.assertEqual(found_b['requests'][0].project,'项目乙')
+        self.assertEqual(found_a['requests'][0].project,'项目甲')
+        self.assertEqual(found_a['requests'][0].app_project_id,'p1')
+        newer_a=self.index.scan(self.home,db_a)
+        fresh_a=self.index.publish_snapshot(self.home,newer_a)
+        with self.assertRaises(ValueError):self.index.publish_snapshot(self.home,older_a)
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home,database=db_a)['generation'],fresh_a['generation'])
+        self.assertEqual(BillingIndex.query_snapshot(self.index.directory,self.home,database=db_b)['generation'],b['generation'])
 
 
 if __name__=='__main__':unittest.main()

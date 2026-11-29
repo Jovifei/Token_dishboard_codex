@@ -1,0 +1,33 @@
+{
+  "scope": "synthetic local fake provider only",
+  "cli_sha256": "2a1ec3f1dd463fd30224be4c0c67d3fe83d3d863a3d7539ccad366952436d2aa",
+  "feature_checks": 40,
+  "web_search_disabled": true,
+  "target_advertised": true,
+  "call_injected": true,
+  "response_requests": 2,
+  "tool_outcome": "rejected_disabled",
+  "exit_code": 0,
+  "event_type_counts": {
+    "item.completed": 2,
+    "thread.started": 1,
+    "turn.completed": 1,
+    "turn.started": 1
+  },
+  "item_type_counts": {
+    "agent_message": 1,
+    "error": 1
+  },
+  "turn_completed": true,
+  "error_event_present": false,
+  "unexpected_item_present": true,
+  "stderr_present": true,
+  "stderr_line_count": 2,
+  "stderr_category_line_counts": {
+    "error": 2,
+    "model": 1,
+    "tool": 1
+  },
+  "all_tools_disabled_proven": false,
+  "real_provider_equivalence_proven": false
+}

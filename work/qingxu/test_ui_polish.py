@@ -14,6 +14,7 @@ from unittest.mock import patch
 import zlib
 
 from ui_brand import BrandMark, _rgba, icon_png, set_window_icon, write_ico
+from ui_controls import install_controls, rounded_image
 from ui_motion import attach_motion_tree, attach_soft_motion, reduced_motion, set_reduced_motion
 from ui_monitor import FloatingMonitor
 from test_ui_monitor import FakeApp, RECORD, OTHER, row
@@ -87,6 +88,84 @@ class TkPolishTests(unittest.TestCase):
     def geometry(self):
         b = self.button
         return b.winfo_x(), b.winfo_y(), b.winfo_width(), b.winfo_height(), b.winfo_reqwidth(), b.winfo_reqheight()
+
+    def test_rounded_backgrounds_have_a_bounded_tile_count(self):
+        for radius in (6, 9):
+            with self.subTest(radius=radius):
+                writes = []
+                original = tk.PhotoImage.put
+                def put(image, *args, **kwargs):
+                    writes.append(True)
+                    return original(image, *args, **kwargs)
+                with patch.object(tk.PhotoImage, 'put', put):
+                    image = rounded_image(self.root, '#FFFFFF', '#DFE1E7', radius)
+                self.assertLessEqual(len(writes), 4 * radius + 2)
+                border = radius + 1
+                self.assertGreaterEqual(image.width() - 2 * border, 32)
+                self.assertGreaterEqual(image.height() - 2 * border, 32)
+                self.assertLessEqual(image.width(), 64)
+                self.assertTrue(image.transparency_get(0, 0))
+                self.assertEqual(image.get(radius, 0), (223, 225, 231))
+                self.assertEqual(image.get(image.width() // 2, image.height() // 2), (255, 255, 255))
+
+    def test_larger_background_tiles_preserve_element_size_in_every_state(self):
+        install_controls(self.root)
+        elements = [('Qingxu' + name + '.border', 15) for name in ('Outline', 'Ghost', 'Soft', 'Segment')]
+        elements += [('Qingxu' + name + '.border', 21) for name in ('DateField', 'ActiveDateField', 'DateCalendar')]
+        for index, (element, expected) in enumerate(elements):
+            name = f'TileProbe{index}.TButton'
+            self.style.layout(name, [(element, {'sticky': 'nsew'})])
+            frame = ttk.Button(self.root, style=name, text='', width=0, padding=0)
+            frame.pack()
+            for state in ('active', 'pressed', 'focus', 'disabled', 'selected'):
+                with self.subTest(element=element, state=state):
+                    frame.state([state]);self.root.update_idletasks()
+                    self.assertEqual((frame.winfo_reqwidth(), frame.winfo_reqheight()), (expected, expected))
+                    frame.state(['!' + state])
+            frame.destroy()
+
+    def test_rounded_background_corners_match_the_previous_pixels(self):
+        # Frozen top-left pixels from the previous 15px and 21px surfaces.
+        corners = {
+            6: ('......O', '...OOOF', '..OFFFF', '.OFFFFF', '.OFFFFF', '.OFFFFF', 'OFFFFFF'),
+            9: ('.........O', '.....OOOOF', '....OOFFFF', '...OFFFFFF', '..OFFFFFFF',
+                '.OOFFFFFFF', '.OFFFFFFFF', '.OFFFFFFFF', '.OFFFFFFFF', 'OFFFFFFFFF'),
+        }
+        for radius, rows in corners.items():
+            image = rounded_image(self.root, '#FFFFFF', '#DFE1E7', radius)
+            for y, row in enumerate(rows):
+                for x, expected in enumerate(row):
+                    for px, py in ((x, y), (image.width()-1-x, y),
+                                   (x, image.height()-1-y), (image.width()-1-x, image.height()-1-y)):
+                        with self.subTest(radius=radius, x=px, y=py):
+                            self.assertEqual(image.transparency_get(px, py), expected == '.')
+                            if expected != '.':
+                                self.assertEqual(image.get(px, py), (255, 255, 255) if expected == 'F' else (223, 225, 231))
+
+    def test_slim_scrollbars_drag_in_both_directions(self):
+        install_controls(self.root)
+        frame=ttk.Frame(self.root);frame.pack(fill='both',expand=True)
+        canvas=tk.Canvas(frame,width=200,height=100,scrollregion=(0,0,1200,1200))
+        vertical=ttk.Scrollbar(frame,orient='vertical',style='Slim.Vertical.TScrollbar',command=canvas.yview)
+        horizontal=ttk.Scrollbar(frame,orient='horizontal',style='Slim.Horizontal.TScrollbar',command=canvas.xview)
+        canvas.configure(yscrollcommand=vertical.set,xscrollcommand=horizontal.set)
+        vertical.pack(side='right',fill='y');horizontal.pack(side='bottom',fill='x')
+        canvas.pack(fill='both',expand=True);self.root.update()
+        for bar,axis in ((vertical,'y'),(horizontal,'x')):
+            with self.subTest(axis=axis):
+                width,height=bar.winfo_width(),bar.winfo_height()
+                points=[(x,y) for x in range(1,width-1) for y in range(1,height-1)
+                        if 'thumb' in bar.identify(x,y) or 'slider' in bar.identify(x,y)]
+                self.assertTrue(points)
+                x,y=points[len(points)//2]
+                end=(x,height-3) if axis=='y' else (width-3,y)
+                before=canvas.yview() if axis=='y' else canvas.xview()
+                bar.event_generate('<ButtonPress-1>',x=x,y=y)
+                bar.event_generate('<B1-Motion>',x=end[0],y=end[1])
+                bar.event_generate('<ButtonRelease-1>',x=end[0],y=end[1])
+                self.root.update()
+                after=canvas.yview() if axis=='y' else canvas.xview()
+                self.assertGreater(after[0],before[0])
 
     def test_geometry_unchanged_through_entire_pointer_cycle(self):
         before = self.geometry()

@@ -209,6 +209,7 @@ class PreferencesPanel(ttk.Frame):
         for variable in self.knowledge_checks.values():
             variable.trace_add("write", lambda *_args: self._changed("knowledge_categories"))
         self._bind_wheel(self)
+        self._bind_content_focus(self.content)
         self.refresh()
 
     def _description(self, parent, text):
@@ -308,6 +309,24 @@ class PreferencesPanel(ttk.Frame):
         widget.bind("<Button-5>", self._wheel, add="+")
         for child in widget.winfo_children():
             self._bind_wheel(child)
+
+    def _bind_content_focus(self, widget):
+        widget.bind("<FocusIn>", self._show_content_focus, add="+")
+        for child in widget.winfo_children():
+            self._bind_content_focus(child)
+
+    def _show_content_focus(self, event):
+        widget = event.widget
+        if not self.winfo_viewable() or not widget.winfo_viewable():
+            return
+        top = self.canvas.winfo_rooty()
+        bottom = top + self.canvas.winfo_height()
+        widget_top = widget.winfo_rooty()
+        widget_bottom = widget_top + widget.winfo_height()
+        delta = widget_top - top if widget_top < top else max(0, widget_bottom - bottom)
+        bounds = self.canvas.bbox("all")
+        if delta and bounds and bounds[3] > bounds[1]:
+            self.canvas.yview_moveto(self.canvas.yview()[0] + delta / (bounds[3] - bounds[1]))
 
     def _wheel(self, event):
         if not self.winfo_ismapped():

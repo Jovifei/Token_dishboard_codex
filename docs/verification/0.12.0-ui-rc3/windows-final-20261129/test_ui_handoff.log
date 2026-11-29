@@ -1,0 +1,29 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_additional_controls_are_available_when_expanded (test_ui_handoff.HandoffPanelTests.test_additional_controls_are_available_when_expanded) ... ok
+test_copy_custom_old_prompt_preserves_user_edit (test_ui_handoff.HandoffPanelTests.test_copy_custom_old_prompt_preserves_user_edit) ... ok
+test_direct_old_chat_file_can_be_read_without_file_picker (test_ui_handoff.HandoffPanelTests.test_direct_old_chat_file_can_be_read_without_file_picker) ... ok
+test_each_step_shows_editor_and_primary_action_at_desktop_scales (test_ui_handoff.HandoffPanelTests.test_each_step_shows_editor_and_primary_action_at_desktop_scales) ... ok
+test_edited_summary_disables_file_mode_but_allows_honest_inline (test_ui_handoff.HandoffPanelTests.test_edited_summary_disables_file_mode_but_allows_honest_inline) ... ok
+test_editing_summary_invalidates_previous_copy_feedback (test_ui_handoff.HandoffPanelTests.test_editing_summary_invalidates_previous_copy_feedback) ... ok
+test_file_actions_expand_without_replacing_the_paste_entry (test_ui_handoff.HandoffPanelTests.test_file_actions_expand_without_replacing_the_paste_entry) ... ok
+test_knowledge_dropdown_keyboard_updates_the_prompt_policy (test_ui_handoff.HandoffPanelTests.test_knowledge_dropdown_keyboard_updates_the_prompt_policy) ... ok
+test_knowledge_scope_follows_bound_project_and_checked_categories (test_ui_handoff.HandoffPanelTests.test_knowledge_scope_follows_bound_project_and_checked_categories) ... ok
+test_missing_saved_file_is_revalidated_before_repeated_copy (test_ui_handoff.HandoffPanelTests.test_missing_saved_file_is_revalidated_before_repeated_copy) ... ok
+test_narrow_layout_buttons_remain_reachable_with_scroll (test_ui_handoff.HandoffPanelTests.test_narrow_layout_buttons_remain_reachable_with_scroll) ... ok
+test_next_step_requires_a_received_summary (test_ui_handoff.HandoffPanelTests.test_next_step_requires_a_received_summary) ... ok
+test_no_selection_and_copy_only_have_truthful_states (test_ui_handoff.HandoffPanelTests.test_no_selection_and_copy_only_have_truthful_states) ... ok
+test_optional_goal_is_collapsed_and_keeps_edits_when_closed (test_ui_handoff.HandoffPanelTests.test_optional_goal_is_collapsed_and_keeps_edits_when_closed) ... ok
+test_pasted_summary_can_continue_without_saving (test_ui_handoff.HandoffPanelTests.test_pasted_summary_can_continue_without_saving) ... ok
+test_plain_file_needs_confirmation_and_wrong_project_is_rejected (test_ui_handoff.HandoffPanelTests.test_plain_file_needs_confirmation_and_wrong_project_is_rejected) ... ok
+test_primary_actions_remain_fixed_while_body_scrolls (test_ui_handoff.HandoffPanelTests.test_primary_actions_remain_fixed_while_body_scrolls) ... ok
+test_save_roundtrip_idempotence_and_reference_restore (test_ui_handoff.HandoffPanelTests.test_save_roundtrip_idempotence_and_reference_restore) ... ok
+test_saving_summary_keeps_edited_new_prompt_until_confirmed (test_ui_handoff.HandoffPanelTests.test_saving_summary_keeps_edited_new_prompt_until_confirmed) ... ok
+test_selection_and_restart_never_reuse_wrong_thread_summary (test_ui_handoff.HandoffPanelTests.test_selection_and_restart_never_reuse_wrong_thread_summary) ... ok
+test_source_marker_is_hidden_without_losing_identity_validation (test_ui_handoff.HandoffPanelTests.test_source_marker_is_hidden_without_losing_identity_validation) ... ok
+test_step_feedback_does_not_follow_other_steps_or_other_chats (test_ui_handoff.HandoffPanelTests.test_step_feedback_does_not_follow_other_steps_or_other_chats) ... ok
+test_template_editor_saves_guidance_and_preserves_identity (test_ui_handoff.HandoffPanelTests.test_template_editor_saves_guidance_and_preserves_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 11.033s
+
+OK

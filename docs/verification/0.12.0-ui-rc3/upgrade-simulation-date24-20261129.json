@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "kind": "synthetic full 34-file provisional-source upgrade and rollback",
+  "actual_installation_touched": false,
+  "user_data_read": false,
+  "version": "0.12.0-ui-rc3",
+  "file_count": 34,
+  "failure_after": 17,
+  "rollback_files_verified": 34,
+  "backup_files_verified_per_backup": 34,
+  "manifest_verified": true,
+  "data_sentinels_preserved": 3,
+  "changed_source": [
+    "ui_date_range.py"
+  ],
+  "frozen_source_manifest_sha256": "6ba53873da1daa942f4f1034cfe43847e7ce29cdd56f5e7e73d85ebf17c21163",
+  "upgrade_helper_sha256": "ab255989814151f91014580c1f1f0e27bda7785b8e1e2d539a3a3d62b2f77f6c",
+  "baseline_simulation_receipt_sha256": "80b8518e68a8c3bc07450706fa6ac60af9b505eeb6ed6b92e61d41fed958ac5a",
+  "simulated_result": {
+    "status": "installed",
+    "files": 34,
+    "version": "0.12.0-ui-rc3",
+    "manifest_sha256": "91a1984cd5ce3b908c6cccab711ab561e29275e5f9c7204ec2f3f9e0674f6c4b"
+  },
+  "not_verified": [
+    "complete Windows regression after date fix",
+    "new EXE build and packaging",
+    "actual installation",
+    "actual process race",
+    "shortcut behavior",
+    "power failure"
+  ],
+  "note": "Provisional source manifest; final acceptance and actual installation not performed. Subsequent test and package identity matching are recorded separately."
+}

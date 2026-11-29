@@ -14,7 +14,9 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import stat
 import threading
+import uuid
 
 from billing import Request, timestamp, text
 from chats import metadata_db, ProjectCatalog, title_expression, path_key, usage_metadata
@@ -35,6 +37,29 @@ MAX_LINE = 1024 * 1024
 MAX_IMPORT = 16 * 1024 * 1024
 SCAN_BUDGET = 128 * 1024 * 1024
 MAX_FILES = 30000
+SNAPSHOT_VERSION = 1
+SNAPSHOT_NAME = 'verified-requests-v1.sqlite3'
+
+
+def _snapshot_source_key(root, database):
+    # A home can be associated with different chat metadata databases.
+    absolute=str(Path(database).absolute()) if database else ''
+    context=(path_key(absolute) if os.name=='nt' else os.path.normpath(absolute)) if absolute else ''
+    return str(root)+'\x1f'+hashlib.sha256(context.encode('utf-8')).hexdigest()
+
+
+class _VerifiedLoadResult(dict):
+    """Keep the exact records verified by load(), even if UI state later changes."""
+    def __init__(self, owner, value, content_digest, source_key):
+        super().__init__(value)
+        self._owner = owner
+        self._source = value['source']
+        self._requests = tuple(value['requests'])
+        self._issues = dict(value['issues'])
+        self._mapping_note = value['mapping_note']
+        self._synced_at = value['synced_at']
+        self._content_digest = content_digest
+        self._source_key = source_key
 
 
 def thread_metadata(database):
@@ -126,6 +151,7 @@ def _anchor(stream, offset):
 class BillingIndex:
     def __init__(self, directory):
         self.directory=Path(directory)
+        self._snapshot_owner=object()
         ensure_private(self.directory)
         self.db=self.directory/'requests.sqlite3'
         if self.db.is_symlink():
@@ -326,8 +352,9 @@ class BillingIndex:
             return {'issues':dict(issue)}
         return self.load(root_key, database, issue)
 
-    def load(self, root, database=None, issues=None):
+    def load(self, root, database=None, issues=None, *, stop=None):
         issue=Counter(issues or {})
+        if stop and stop.is_set():raise InterruptedError('已停止索引')
         metadata,note=thread_metadata(database) if database else ({},'')
         with closing(self.connect()) as con:
             rows=con.execute('SELECT e.body FROM events e JOIN files f ON e.file=f.path WHERE f.root=? ORDER BY e.file,e.pos',(str(root),)).fetchall()
@@ -336,7 +363,18 @@ class BillingIndex:
                 issue.update(json.loads(stats))
             contexts=con.execute('SELECT f.state FROM files f WHERE f.root=? AND NOT EXISTS(SELECT 1 FROM events e WHERE e.file=f.path)',(str(root),)).fetchall()
             issue['files_without_requests']=sum(bool(json.loads(r[0]).get('thread_id')) for r in contexts)
-        requests = [Request.from_dict(json.loads(body), normalized=True) for (body,) in rows]
+        # Bump this marker when validation, normalization, deduplication or mapping changes.
+        digest=hashlib.sha256(b'qingxu-verified-load-v1\x00')
+        digest_valid=True
+        requests = []
+        for position, (body,) in enumerate(rows):
+            if not position % 512 and stop and stop.is_set():raise InterruptedError('已停止索引')
+            try:
+                encoded=body.encode('utf-8')
+                digest.update(len(encoded).to_bytes(8,'big'));digest.update(encoded)
+            except (AttributeError,TypeError,UnicodeError):
+                digest_valid=False
+            requests.append(Request.from_dict(json.loads(body), normalized=True))
         children = {req.thread_id for req in requests if req.thread_id and
                     (req.role == 'child' or (req.role != 'fork' and
                      metadata.get(req.thread_id, {}).get('role') == 'child'))}
@@ -347,8 +385,19 @@ class BillingIndex:
                                                      for identity in children])
             except (ValueError, OSError, sqlite3.Error, KeyError, TypeError) as exc:
                 note = note or '子 Agent 项目映射不可用：' + str(exc)[:240]
+        try:
+            # The same raw records can resolve to different trusted projects or parents.
+            identities={req.thread_id for req in requests}
+            relevant_metadata={key:metadata[key] for key in identities if key in metadata}
+            relevant_parents={key:parents[key] for key in identities if key in parents}
+            for context in (relevant_metadata,relevant_parents):
+                encoded=_json(context).encode('utf-8')
+                digest.update(len(encoded).to_bytes(8,'big'));digest.update(encoded)
+        except (TypeError,ValueError,UnicodeError,OverflowError):
+            digest_valid=False
         seen,conflicts={},set()
-        for req in requests:
+        for position,req in enumerate(requests):
+            if not position % 512 and stop and stop.is_set():raise InterruptedError('已停止索引')
             meta=metadata.get(req.thread_id,{})
             if meta:
                 req=replace(req, project=meta['project'], title=meta['title'], cwd=req.cwd or meta['cwd'],
@@ -382,8 +431,134 @@ class BillingIndex:
                 seen[key]=req
         issue['conflicts_excluded']=len(conflicts)
         requests=sorted((v for k,v in seen.items() if k not in conflicts),key=lambda r:(r.time,r.response_id),reverse=True)
-        return {'requests':requests,'issues':dict(issue),'mapping_note':note,
-                'synced_at':datetime.now(timezone.utc).isoformat(),'source':str(root)}
+        if stop and stop.is_set():raise InterruptedError('已停止索引')
+        return _VerifiedLoadResult(self._snapshot_owner,
+                {'requests':requests,'issues':dict(issue),'mapping_note':note,
+                 'synced_at':datetime.now(timezone.utc).isoformat(),'source':str(root)},
+                 digest.hexdigest() if digest_valid else '',_snapshot_source_key(root,database))
+
+    @staticmethod
+    def _snapshot_path(directory):
+        path=safe_path(Path(directory).expanduser().absolute()/SNAPSHOT_NAME)
+        if path.exists():
+            info=path.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError('首屏快照必须是普通文件且不能是硬链接')
+        return path
+
+    def publish_snapshot(self, root, result, *, stop=None):
+        """Publish only this instance's verified load result in one WAL transaction."""
+        if (not isinstance(result, _VerifiedLoadResult) or result._owner is not self._snapshot_owner
+                or result._source != str(root)):
+            raise ValueError('只能发布当前索引已验证的同源结果')
+        if stop and stop.is_set():raise InterruptedError('已停止索引')
+        path=self._snapshot_path(self.directory)
+        generation=uuid.uuid4().hex
+        source_key=result._source_key
+        with closing(sqlite3.connect(path, timeout=5)) as con:
+            version=con.execute('PRAGMA user_version').fetchone()[0]
+            if version not in (0,SNAPSHOT_VERSION):raise ValueError('首屏快照版本不兼容')
+            if con.execute('PRAGMA journal_mode=WAL').fetchone()[0].lower()!='wal':
+                raise ValueError('首屏快照无法启用并发读取')
+            if version==0:
+                con.executescript('''
+                    CREATE TABLE IF NOT EXISTS snapshot_meta(
+                      source TEXT PRIMARY KEY, generation TEXT NOT NULL, as_of_utc TEXT NOT NULL,
+                      issues TEXT NOT NULL, mapping_note TEXT NOT NULL, snapshot_size INTEGER NOT NULL);
+                    CREATE TABLE IF NOT EXISTS snapshot_rows(
+                      source TEXT NOT NULL, generation TEXT NOT NULL, ordinal INTEGER NOT NULL,
+                      utc TEXT NOT NULL, response_id TEXT NOT NULL, provider TEXT NOT NULL,
+                      model TEXT NOT NULL, project_id TEXT NOT NULL, cwd TEXT NOT NULL,
+                      thread_id TEXT NOT NULL, body TEXT NOT NULL,
+                      PRIMARY KEY(source,generation,ordinal));
+                    CREATE INDEX IF NOT EXISTS snapshot_time ON snapshot_rows(source,generation,utc DESC,response_id DESC,ordinal);
+                    CREATE INDEX IF NOT EXISTS snapshot_provider ON snapshot_rows(source,generation,provider,utc DESC,response_id DESC,ordinal);
+                    CREATE INDEX IF NOT EXISTS snapshot_model ON snapshot_rows(source,generation,model,utc DESC,response_id DESC,ordinal);
+                    CREATE INDEX IF NOT EXISTS snapshot_project ON snapshot_rows(source,generation,project_id,utc DESC,response_id DESC,ordinal);
+                    CREATE INDEX IF NOT EXISTS snapshot_cwd ON snapshot_rows(source,generation,cwd,utc DESC,response_id DESC,ordinal);
+                    CREATE INDEX IF NOT EXISTS snapshot_thread ON snapshot_rows(source,generation,thread_id,utc DESC,response_id DESC,ordinal);
+                    PRAGMA user_version=1;
+                ''')
+            def rows():
+                for ordinal,request in enumerate(result._requests):
+                    if not ordinal % 256 and stop and stop.is_set():raise InterruptedError('已停止索引')
+                    yield (source_key,generation,ordinal,request.time_utc.isoformat(timespec='microseconds'),
+                           request.response_id,request.provider,request.model,request.app_project_id,
+                           path_key(request.cwd),request.thread_id,_json(request.as_dict()))
+            try:
+                con.execute('BEGIN IMMEDIATE')
+                # A separate table lets older snapshot readers ignore this optimization.
+                con.execute('CREATE TABLE IF NOT EXISTS snapshot_digest('
+                            'source TEXT PRIMARY KEY, generation TEXT NOT NULL, digest TEXT NOT NULL)')
+                previous=con.execute('SELECT m.generation,m.as_of_utc,d.generation,d.digest '
+                                     'FROM snapshot_meta m LEFT JOIN snapshot_digest d ON m.source=d.source '
+                                     'WHERE m.source=?',(source_key,)).fetchone()
+                if previous and timestamp(previous[1])>timestamp(result._synced_at):
+                    raise ValueError('已有更新的首屏快照，不覆盖为较旧结果')
+                if (previous and result._content_digest and previous[0]==previous[2]
+                        and result._content_digest==previous[3]):
+                    if stop and stop.is_set():raise InterruptedError('已停止索引')
+                    con.execute('UPDATE snapshot_meta SET as_of_utc=?,issues=?,mapping_note=?,snapshot_size=? WHERE source=?',
+                                (result._synced_at,_json(result._issues),result._mapping_note,
+                                 len(result._requests),source_key))
+                    if stop and stop.is_set():raise InterruptedError('已停止索引')
+                    con.commit()
+                    return {'source':str(root),'as_of_utc':result._synced_at,'generation':previous[0],
+                            'snapshot_size':len(result._requests),'schema_version':SNAPSHOT_VERSION,'reused':True}
+                con.executemany('INSERT INTO snapshot_rows VALUES(?,?,?,?,?,?,?,?,?,?,?)',rows())
+                if stop and stop.is_set():raise InterruptedError('已停止索引')
+                con.execute('INSERT OR REPLACE INTO snapshot_meta VALUES(?,?,?,?,?,?)',
+                            (source_key,generation,result._synced_at,_json(result._issues),
+                             result._mapping_note,len(result._requests)))
+                con.execute('INSERT OR REPLACE INTO snapshot_digest VALUES(?,?,?)',
+                            (source_key,generation,result._content_digest))
+                con.execute('DELETE FROM snapshot_rows WHERE source=? AND generation<>?',(source_key,generation))
+                if stop and stop.is_set():raise InterruptedError('已停止索引')
+                con.commit()
+            except BaseException:
+                con.rollback()
+                raise
+        return {'source':str(root),'as_of_utc':result._synced_at,'generation':generation,
+                'snapshot_size':len(result._requests),'schema_version':SNAPSHOT_VERSION,'reused':False}
+
+    @staticmethod
+    def query_snapshot(directory, root, *, database=None, start_at=None, end_at=None, provider='', model='', cwd='',
+                       thread_id='', app_project_id='', unassigned_only=False, limit=100):
+        """Read at most limit rows from a verified generation without opening the ledger."""
+        if type(limit) is not int or not 0<=limit<=100_000:
+            raise ValueError('首屏条数必须为 0 到 100000 的整数')
+        for boundary in (start_at,end_at):
+            if boundary is not None and (not isinstance(boundary,datetime) or
+                                         boundary.tzinfo is None or boundary.utcoffset() is None):
+                raise ValueError('时间范围必须带时区')
+        if start_at is not None and end_at is not None and start_at>end_at:
+            raise ValueError('时间范围需按先后排列')
+        path=BillingIndex._snapshot_path(directory)
+        if not path.is_file():return None
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=1)) as con:
+            con.execute('PRAGMA query_only=ON')
+            con.execute('BEGIN')
+            if con.execute('PRAGMA user_version').fetchone()[0]!=SNAPSHOT_VERSION:return None
+            source_key=_snapshot_source_key(root,database)
+            meta=con.execute('SELECT generation,as_of_utc,issues,mapping_note,snapshot_size FROM snapshot_meta WHERE source=?',
+                             (source_key,)).fetchone()
+            if meta is None:return None
+            generation,as_of,issues,note,count=meta
+            where=['source=?','generation=?'];args=[source_key,generation]
+            for column,value in (('utc>=',start_at),('utc<',end_at)):
+                if value is not None:
+                    where.append(column+'?');args.append(value.astimezone(timezone.utc).isoformat(timespec='microseconds'))
+            for column,value in (('provider',provider),('model',model),('cwd',path_key(cwd) if cwd else ''),
+                                 ('thread_id',thread_id),('project_id',app_project_id)):
+                if value:where.append(column+'=?');args.append(value)
+            if unassigned_only:where.append("project_id=''")
+            args.append(limit)
+            bodies=con.execute('SELECT body FROM snapshot_rows WHERE '+' AND '.join(where)+
+                               ' ORDER BY utc DESC,response_id DESC,ordinal ASC LIMIT ?',args).fetchall()
+            requests=[Request.from_dict(json.loads(body),normalized=True) for (body,) in bodies]
+        return {'requests':requests,'source':str(root),'as_of_utc':as_of,'synced_at':as_of,
+                'generation':generation,'issues':json.loads(issues),'mapping_note':note,
+                'snapshot_size':count,'schema_version':SNAPSHOT_VERSION}
 
     def import_file(self, path):
         """Validate the entire import before a transaction; never retain raw input."""

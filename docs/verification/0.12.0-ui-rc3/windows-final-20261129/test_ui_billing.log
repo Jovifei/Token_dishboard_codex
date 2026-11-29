@@ -1,0 +1,130 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_all_export_not_only_page (test_ui_billing.BillingGuiTests.test_all_export_not_only_page) ... ok
+test_clipped_model_hover_and_keyboard_details (test_ui_billing.BillingGuiTests.test_clipped_model_hover_and_keyboard_details) ... ok
+test_compressed_failures_disclose_incomplete_scope (test_ui_billing.BillingGuiTests.test_compressed_failures_disclose_incomplete_scope) ... ok
+test_custom_minutes_filter_inclusive_end_and_day_drill_reset (test_ui_billing.BillingGuiTests.test_custom_minutes_filter_inclusive_end_and_day_drill_reset) ... ok
+test_daily_drill_keeps_selected_date (test_ui_billing.BillingGuiTests.test_daily_drill_keeps_selected_date) ... ok
+test_default_summary_matches_rows (test_ui_billing.BillingGuiTests.test_default_summary_matches_rows) ... ok
+test_empty_snapshot_with_nondefault_sort_remains_provisional_and_fails_safely (test_ui_billing.BillingGuiTests.test_empty_snapshot_with_nondefault_sort_remains_provisional_and_fails_safely) ... ok
+test_empty_verified_snapshot_is_provisional_until_sync_succeeds (test_ui_billing.BillingGuiTests.test_empty_verified_snapshot_is_provisional_until_sync_succeeds) ... ok
+test_empty_verified_snapshot_preserves_sync_failure (test_ui_billing.BillingGuiTests.test_empty_verified_snapshot_preserves_sync_failure) ... ok
+test_file_limit_discloses_incomplete_scope (test_ui_billing.BillingGuiTests.test_file_limit_discloses_incomplete_scope) ... ok
+test_filter_controls_fit_at_windows_dpi_scales (test_ui_billing.BillingGuiTests.test_filter_controls_fit_at_windows_dpi_scales) ... ok
+test_filter_reconciles_kpis_chart_and_tables (test_ui_billing.BillingGuiTests.test_filter_reconciles_kpis_chart_and_tables) ... ok
+test_first_page_uses_verified_snapshot_while_scan_is_blocked (test_ui_billing.BillingGuiTests.test_first_page_uses_verified_snapshot_while_scan_is_blocked) ... Timeout (0:01:00)!
+Thread 0x000180bc [qingxu-billing_0] (most recent call first):
+  File "D:\Python\Python3.14\Lib\concurrent\futures\thread.py", line 116 in _worker
+  File "D:\Python\Python3.14\Lib\threading.py", line 1024 in run
+  File "D:\Python\Python3.14\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "D:\Python\Python3.14\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x00014f10 [qingxu-first-page_0] (most recent call first):
+  File "D:\Python\Python3.14\Lib\concurrent\futures\thread.py", line 116 in _worker
+  File "D:\Python\Python3.14\Lib\threading.py", line 1024 in run
+  File "D:\Python\Python3.14\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "D:\Python\Python3.14\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x000040a8 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 1481 in update
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_ui_billing.py", line 57 in wait_for_sync
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_ui_billing.py", line 279 in test_first_page_uses_verified_snapshot_while_scan_is_blocked
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 615 in _callTestMethod
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 669 in run
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 725 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\runner.py", line 257 in run
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\verify_execution_date24-20261129-v1.py", line 78 in <module>
+ok
+test_first_request_row_not_clipped_at_150_percent (test_ui_billing.BillingGuiTests.test_first_request_row_not_clipped_at_150_percent) ... ok
+test_kpi_switches_chart_metric (test_ui_billing.BillingGuiTests.test_kpi_switches_chart_metric) ... ok
+test_missing_snapshot_does_not_claim_no_records (test_ui_billing.BillingGuiTests.test_missing_snapshot_does_not_claim_no_records) ... ok
+test_missing_timing_status_displayed_unknown (test_ui_billing.BillingGuiTests.test_missing_timing_status_displayed_unknown) ... ok
+test_narrow_filters_not_cut (test_ui_billing.BillingGuiTests.test_narrow_filters_not_cut) ... ok
+test_new_snapshot_completion_cancels_old_idle_before_destroy (test_ui_billing.BillingGuiTests.test_new_snapshot_completion_cancels_old_idle_before_destroy) ... ok
+test_new_snapshot_completion_cancels_old_timer_before_destroy (test_ui_billing.BillingGuiTests.test_new_snapshot_completion_cancels_old_timer_before_destroy) ... ok
+test_no_automatic_worker_until_tab_activated (test_ui_billing.BillingGuiTests.test_no_automatic_worker_until_tab_activated) ... ok
+test_nonempty_snapshot_with_nondefault_sort_is_not_presented (test_ui_billing.BillingGuiTests.test_nonempty_snapshot_with_nondefault_sort_is_not_presented) ... ok
+test_pending_snapshot_uses_current_price_table (test_ui_billing.BillingGuiTests.test_pending_snapshot_uses_current_price_table) ... ok
+test_price_editor_changes_calculation_after_save (test_ui_billing.BillingGuiTests.test_price_editor_changes_calculation_after_save) ... ok
+test_price_editor_preserves_source_without_field_edits (test_ui_billing.BillingGuiTests.test_price_editor_preserves_source_without_field_edits) ... ok
+test_pricing_save_actions_pinned_at_small_height (test_ui_billing.BillingGuiTests.test_pricing_save_actions_pinned_at_small_height) ... ok
+test_project_filter_and_drill_use_verified_identity (test_ui_billing.BillingGuiTests.test_project_filter_and_drill_use_verified_identity) ... Timeout (0:01:00)!
+Thread 0x000040a8 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\ttk.py", line 447 in element_create
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\ui_controls.py", line 60 in element
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\ui_controls.py", line 64 in install_controls
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\ui_billing.py", line 314 in _build
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\ui_billing.py", line 302 in __init__
+  File "__init__", line ??? in __init__
+  <invalid frame>
+ok
+test_provider_model_double_click_drill (test_ui_billing.BillingGuiTests.test_provider_model_double_click_drill) ... ok
+test_real_async_scan_uses_isolated_log (test_ui_billing.BillingGuiTests.test_real_async_scan_uses_isolated_log) ... ok
+test_real_compressed_archive_syncs_multiple_batches (test_ui_billing.BillingGuiTests.test_real_compressed_archive_syncs_multiple_batches) ... ok
+test_refresh_continues_batches_and_imports_only_once (test_ui_billing.BillingGuiTests.test_refresh_continues_batches_and_imports_only_once) ... ok
+test_refresh_worker_does_not_capture_widgets (test_ui_billing.BillingGuiTests.test_refresh_worker_does_not_capture_widgets) ... ok
+test_request_details_open (test_ui_billing.BillingGuiTests.test_request_details_open) ... ok
+test_reset_filters (test_ui_billing.BillingGuiTests.test_reset_filters) ... ok
+test_short_panel_scrolls_focused_filters_into_view (test_ui_billing.BillingGuiTests.test_short_panel_scrolls_focused_filters_into_view) ... ok
+test_slow_snapshot_has_bounded_scan_wait (test_ui_billing.BillingGuiTests.test_slow_snapshot_has_bounded_scan_wait) ... ok
+test_snapshot_error_releases_scan_after_ui_processing (test_ui_billing.BillingGuiTests.test_snapshot_error_releases_scan_after_ui_processing) ... Timeout (0:01:00)!
+Thread 0x000040a8 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 3043 in delete
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\ui_billing.py", line 66 in draw
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 2088 in __call__
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 1487 in update_idletasks
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_ui_billing.py", line 46 in setUp
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 612 in _callSetUp
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 665 in run
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 725 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\runner.py", line 257 in run
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\verify_execution_date24-20261129-v1.py", line 78 in <module>
+ok
+test_source_change_clears_amount_and_pending_result (test_ui_billing.BillingGuiTests.test_source_change_clears_amount_and_pending_result) ... ok
+test_source_change_releases_waiting_scan_without_reading_old_source (test_ui_billing.BillingGuiTests.test_source_change_releases_waiting_scan_without_reading_old_source) ... ok
+test_source_change_starts_new_scan_only_after_old_worker_stops (test_ui_billing.BillingGuiTests.test_source_change_starts_new_scan_only_after_old_worker_stops) ... ok
+test_source_change_stops_batch_loop (test_ui_billing.BillingGuiTests.test_source_change_stops_batch_loop) ... ok
+test_stale_empty_snapshot_does_not_override_new_filter (test_ui_billing.BillingGuiTests.test_stale_empty_snapshot_does_not_override_new_filter) ... ok
+test_stale_empty_snapshot_does_not_override_new_source (test_ui_billing.BillingGuiTests.test_stale_empty_snapshot_does_not_override_new_source) ... ok
+test_sync_failure_labels_snapshot_and_blocks_paging (test_ui_billing.BillingGuiTests.test_sync_failure_labels_snapshot_and_blocks_paging) ... ok
+test_unknown_price_visible_not_zero (test_ui_billing.BillingGuiTests.test_unknown_price_visible_not_zero) ... ok
+test_zero_and_missing_usage_not_confused (test_ui_billing.BillingGuiTests.test_zero_and_missing_usage_not_confused) ... ok
+test_zero_progress_stops_automatic_retry_and_warns (test_ui_billing.BillingGuiTests.test_zero_progress_stops_automatic_retry_and_warns) ... Timeout (0:01:00)!
+Thread 0x00019aa8 [qingxu-billing_0] (most recent call first):
+  File "D:\Python\Python3.14\Lib\concurrent\futures\thread.py", line 116 in _worker
+  File "D:\Python\Python3.14\Lib\threading.py", line 1024 in run
+  File "D:\Python\Python3.14\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "D:\Python\Python3.14\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x000040a8 (most recent call first):
+  File "D:\Python\Python3.14\Lib\tkinter\__init__.py", line 1481 in update
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_ui_billing.py", line 57 in wait_for_sync
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\candidate\work\qingxu\test_ui_billing.py", line 799 in test_zero_progress_stops_automatic_retry_and_warns
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 615 in _callTestMethod
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 669 in run
+  File "D:\Python\Python3.14\Lib\unittest\case.py", line 725 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 122 in run
+  File "D:\Python\Python3.14\Lib\unittest\suite.py", line 84 in __call__
+  File "D:\Python\Python3.14\Lib\unittest\runner.py", line 257 in run
+  File "E:\project\token_dasboard\evidence\2026-11-26-first-rows\verify_execution_date24-20261129-v1.py", line 78 in <module>
+ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 242.040s
+
+OK

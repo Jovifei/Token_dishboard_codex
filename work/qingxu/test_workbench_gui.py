@@ -1,11 +1,16 @@
 """Integration tests on synthetic data. Requires a real Tk display."""
 import json
+import ctypes
+from ctypes import wintypes
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 import tempfile
+import threading
+import time
 import tkinter as tk
+from tkinter import font, ttk
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -17,6 +22,7 @@ import billing_demo
 import core
 from app import PRESETS
 from billing import Request
+from billing_index import BillingIndex
 from relay import Relay
 from workbench import DEFAULT_CHOICE, Workbench
 
@@ -28,6 +34,8 @@ class WorkbenchTests(unittest.TestCase):
         self.fixture = demo.create(Path(self.tmp.name) / "fixture")
         self.tk = tk.Tk()
         self.tk.withdraw()
+        if self._testMethodName == "test_handoff_three_editor_rows_fit_at_200_percent_before_construction":
+            self.tk.tk.call("tk", "scaling", 192 / 72)
         self.app = Workbench(self.tk, Relay(self.fixture["settings"]), self.fixture["prefs"])
         self.addCleanup(self.finish)
         self.normal = next(r for r in self.app.catalog["chats"] if r["chat_id"] == demo.IDS["normal"])
@@ -51,7 +59,7 @@ class WorkbenchTests(unittest.TestCase):
             self.assertEqual(self.app.picker.winfo_manager(), "pack")
             self.assertEqual(self.app.manual_project_button.winfo_manager(), "pack")
         self.assertEqual(len(self.app.tabs.tabs()), 4)
-        self.assertEqual(tuple(self.app.nav), ("usage", "statistics", "handoff", "settings"))
+        self.assertEqual(tuple(self.app.nav), ("handoff", "usage", "statistics", "settings"))
         panel = self.app.usage_panel.billing_panel
         with patch.object(panel, "activate") as activate:
             self.app.show_page("statistics")
@@ -97,6 +105,17 @@ class WorkbenchTests(unittest.TestCase):
         ui.show_page("handoff")
         self.assertEqual(ui.context_banner.winfo_manager(), "pack")
 
+    def test_page_switch_does_not_show_another_pages_status(self):
+        ui = self.app
+        ui.show_page("handoff")
+        ui.handoff_panel._status("新聊指令已就绪")
+        ui.show_page("settings")
+        self.assertNotIn("新聊指令", ui.status.get())
+        ui.show_page("usage")
+        self.assertNotIn("新聊指令", ui.status.get())
+        ui.show_page("handoff")
+        self.assertEqual(ui.status.get(), ui.handoff_panel.feedback.get())
+
     def test_today_cost_and_cached_startup(self):
         panel = self.app.usage_panel.billing_panel
         self.assertEqual(self.app.today_cost.get(), "今日 —")
@@ -137,13 +156,23 @@ class WorkbenchTests(unittest.TestCase):
     def test_sidebar_controls_fit_at_minimum_window(self):
         self.tk.geometry("980x680+0+0")
         self.tk.deiconify()
-        self.app.set_today_cost("今日 $123,456,789.12")
+        self.app.set_today_cost("今日 $123,456,789.12*")
         with patch.object(self.app.usage_panel.billing_panel, "activate"):
             self.app.show_page("statistics")
         self.tk.update()
         statistics = self.app.nav["statistics"]
         self.assertGreaterEqual(statistics.winfo_width(), statistics.winfo_reqwidth())
         self.assertGreaterEqual(self.app.today_label.winfo_width(), self.app.today_label.winfo_reqwidth())
+        self.assertIn("≈$", self.app.today_cost.get())
+        self.assertTrue(self.app.today_cost.get().endswith("*"))
+        self.assertEqual(self.app.today_cost_full.get(), "今日 $123,456,789.12*")
+        self.app.today_label.focus_force()
+        self.tk.update()
+        self.assertTrue(self.app.today_tip.winfo_ismapped())
+        self.assertEqual(str(self.app.today_tip.cget("textvariable")), str(self.app.today_cost_full))
+        self.app.nav["statistics"].focus_force()
+        self.tk.update()
+        self.assertFalse(self.app.today_tip.winfo_ismapped())
         for control in (*self.app.nav.values(), self.app.today_label, self.app.floating_button):
             with self.subTest(control=str(control)):
                 self.assertGreater(control.winfo_width(), 0)
@@ -403,6 +432,95 @@ class WorkbenchTests(unittest.TestCase):
                 self.assertTrue(button.winfo_ismapped())
                 self.assertEqual((button.winfo_rootx(), button.winfo_rooty()), position)
 
+    def test_handoff_three_editor_rows_fit_at_200_percent_before_construction(self):
+        root, ui = self.tk, self.app
+        root.geometry("980x680")
+        root.deiconify()
+        ui.show_page("handoff")
+        ui.closed = True
+        root.update()
+        ui.context_notice.set("合成聊天的告警详情。")
+        ui.context_attention = True
+        ui.sync_context_banner()
+        root.update()
+        self.assertTrue(ui._compact_shell)
+        self.assertFalse(ui.version_label.winfo_ismapped())
+        self.assertTrue(ui.context_compact.winfo_ismapped())
+        with patch("workbench.messagebox.showinfo") as details:
+            ui.context_compact.invoke()
+        details.assert_called_once_with("所选聊天状态", "合成聊天的告警详情。", parent=root)
+        for selector in (ui.category_choice, ui.project_choice):
+            self.assertTrue(selector.winfo_ismapped())
+            self.assertTrue(selector.get())
+            self.assertLessEqual(selector.winfo_rootx() + selector.winfo_width(),
+                                 root.winfo_rootx() + root.winfo_width())
+
+        panel = ui.handoff_panel
+        guide = next(child for child in panel.pages[0].winfo_children()
+                     if isinstance(child, ttk.Label) and "复制下方指令" in child.cget("text"))
+        self.assertTrue(guide.winfo_ismapped())
+        self.assertGreaterEqual(guide.winfo_rooty(), panel.canvas.winfo_rooty())
+        self.assertLessEqual(guide.winfo_rooty() + guide.winfo_height(),
+                             panel.canvas.winfo_rooty() + panel.canvas.winfo_height())
+        for step, editor, action in ((1, panel.old_text, panel.copy_old_button),
+                                     (2, panel.summary_text, panel.save_button),
+                                     (3, panel.new_text, panel.copy_new_button)):
+            with self.subTest(step=step):
+                panel.show_step(step)
+                styles = ttk.Style(root)
+                chosen = panel.step_buttons[step - 1].cget("style")
+                other = panel.step_buttons[step % 3].cget("style")
+                self.assertNotEqual(styles.lookup(chosen, "background", ("!active",)),
+                                    styles.lookup(other, "background", ("!active",)))
+                if step > 1:
+                    panel._put(editor, "第一行\n第二行\n第三行\n第四行")
+                root.update()
+                line = editor.dlineinfo("3.0")
+                self.assertIsNotNone(line)
+                self.assertEqual(str(editor.cget("state")), "normal")
+                self.assertGreaterEqual(editor.winfo_rooty(), panel.canvas.winfo_rooty())
+                self.assertLessEqual(editor.winfo_rooty() + line[1] + line[3],
+                                     panel.canvas.winfo_rooty() + panel.canvas.winfo_height())
+                self.assertTrue(action.winfo_ismapped())
+                self.assertLessEqual(action.winfo_rooty() + action.winfo_height(),
+                                     root.winfo_rooty() + root.winfo_height())
+                if step == 3:
+                    modes = next(child for child in panel.pages[2].winfo_children()
+                                 if any(isinstance(grandchild, ttk.Radiobutton)
+                                        for grandchild in child.winfo_children()))
+                    radios = [child for child in modes.winfo_children()
+                              if isinstance(child, ttk.Radiobutton)]
+                    self.assertEqual(len(radios), 2)
+                    for radio in radios:
+                        self.assertTrue(radio.winfo_ismapped())
+                        self.assertGreaterEqual(radio.winfo_width(), radio.winfo_reqwidth())
+                        self.assertLessEqual(radio.winfo_rootx() + radio.winfo_width(),
+                                             panel.canvas.winfo_rootx() + panel.canvas.winfo_width())
+
+        ui.show_page("usage")
+        ui.context_notice.set("合成聊天的告警详情。")
+        ui.context_attention = True
+        ui.sync_context_banner()
+        root.update()
+        self.assertTrue(ui.context_compact.winfo_ismapped())
+        self.assertTrue(ui.usage_panel._compact_alert)
+        canvas = ui.usage_panel.overview_canvas
+        action = ui.usage_panel.prepare_button
+        self.assertLessEqual(action.winfo_rooty() + action.winfo_height(),
+                             canvas.winfo_rooty() + canvas.winfo_height())
+
+        root.geometry("980x840")
+        root.update()
+        self.assertFalse(ui._compact_shell)
+        self.assertTrue(ui.version_label.winfo_ismapped())
+        self.assertFalse(ui.usage_panel._compact_alert)
+        ui.context_notice.set("合成聊天的告警详情。")
+        ui.context_attention = True
+        ui.sync_context_banner()
+        root.update()
+        self.assertTrue(ui.context_banner.winfo_ismapped())
+        self.assertEqual(ui.context_notice.get(), "合成聊天的告警详情。")
+
     def test_floating_actions_fit_actual_shell_styles(self):
         ui = self.app
         rows, _, _ = ui.collect_metrics(dict(ui.relay.settings), ui.monitor, ui.catalog["chats"], self.normal["chat_id"], {})
@@ -416,6 +534,124 @@ class WorkbenchTests(unittest.TestCase):
             self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(), bottom)
 
 class WorkbenchStatisticsScalingTests(unittest.TestCase):
+    def test_today_empty_snapshot_visible_before_scan_with_workbench_theme(self):
+        with tempfile.TemporaryDirectory(prefix='qingxu-empty-preview-') as folder:
+            fixture=demo.create(Path(folder)/'fixture')
+            root=tk.Tk()
+            root.withdraw()
+            root.tk.call('tk','scaling',192/72)
+            with patch.object(Workbench,'_activate_cached_statistics',lambda _self:None):
+                app=Workbench(root,Relay(fixture['settings']),fixture['prefs'])
+            app.closed=True
+            if app.metric_timer:
+                root.after_cancel(app.metric_timer)
+                app.metric_timer=None
+            app.metric_worker.shutdown(wait=True,cancel_futures=True)
+            app.monitor.should_notify=lambda _row:False
+            panel=app.usage_panel.billing_panel
+            panel.result=None
+            panel.requests=[]
+            panel.active=False
+            app.show_page('handoff')
+            root.geometry('980x680+20+20')
+            root.deiconify()
+            root.update()
+            root.after(1500,root.quit)
+            root.mainloop()
+            self.assertEqual(app.page,'handoff')
+            user=ctypes.WinDLL('user32',use_last_error=True)
+            user.GetWindowRect.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.RECT))
+            user.GetWindowRect.restype=wintypes.BOOL
+            user.IsWindowVisible.argtypes=(wintypes.HWND,)
+            user.IsWindowVisible.restype=wintypes.BOOL
+            handles={name:widget.winfo_id() for name,widget in
+                     (('root',root),('canvas',panel.canvas),('title',panel.chart_title))}
+            started,release=threading.Event(),threading.Event()
+            trace={'release':[],'scan':None}
+            now=datetime.now(timezone.utc)
+            row=replace(Request.from_dict(billing_demo.requests()[0]),time=now.isoformat())
+
+            def native_geometry():
+                result={}
+                for name,handle in handles.items():
+                    rect=wintypes.RECT()
+                    ok=bool(user.GetWindowRect(handle,ctypes.byref(rect)))
+                    result[name]={'ok':ok,'visible':bool(user.IsWindowVisible(handle)),
+                                  'rect':[rect.left,rect.top,rect.right,rect.bottom] if ok else None}
+                return result
+
+            class EmptySnapshotIndex(BillingIndex):
+                @staticmethod
+                def query_snapshot(_directory,home,**_options):
+                    return {'source':home,'as_of_utc':now.isoformat(),'issues':{},'requests':[]}
+                def scan(self,*_args,**_kwargs):
+                    trace['scan']={'at':time.monotonic(),'geometry':native_geometry()}
+                    started.set()
+                    if not release.wait(10):raise TimeoutError('test did not release scan')
+                    return {'issues':{}}
+                def load(self,*_args,**_kwargs):
+                    return {'requests':[row],'issues':{}}
+
+            release_scan=panel._release_initial_scan
+            def track_release(presented=None):
+                label=panel.chart_title
+                text=label.cget('text')
+                face=font.Font(root=root,font=label.cget('font'))
+                trace['release'].append({'at':time.monotonic(),'text':text,
+                                         'text_width':face.measure(text),'label_width':label.winfo_width(),
+                                         'geometry':native_geometry()})
+                return release_scan(presented)
+
+            try:
+                with patch('ui_billing.BillingIndex',EmptySnapshotIndex), \
+                        patch.object(panel,'_release_initial_scan',side_effect=track_release):
+                    trace['click']=time.monotonic()
+                    app.today_label.invoke()
+                    self.assertEqual(app.page,'statistics')
+                    self.assertEqual(panel.period.get(),'今天')
+                    deadline=time.monotonic()+10
+                    def poll():
+                        if started.is_set() or time.monotonic()>=deadline:
+                            root.quit()
+                        else:
+                            root.after(10,poll)
+                    root.after(10,poll)
+                    root.mainloop()
+                    print('synthetic empty-preview timing '+json.dumps(trace,ensure_ascii=False),flush=True)
+                    self.assertTrue(started.is_set(),trace)
+                    self.assertTrue(trace['release'],trace)
+                    shown=trace['release'][-1]
+                    self.assertLessEqual(shown['at'],trace['scan']['at'],trace)
+                    self.assertIn('暂无 · 核对中',shown['text'])
+                    self.assertLessEqual(shown['text_width'],shown['label_width'],trace)
+                    for name in ('root','canvas','title'):
+                        self.assertTrue(trace['scan']['geometry'][name]['ok'],trace)
+                        self.assertTrue(trace['scan']['geometry'][name]['visible'],trace)
+                    title=trace['scan']['geometry']['title']['rect']
+                    canvas=trace['scan']['geometry']['canvas']['rect']
+                    self.assertGreater(title[2]-title[0],1,trace)
+                    self.assertGreater(title[3]-title[1],1,trace)
+                    self.assertGreaterEqual(title[0],canvas[0],trace)
+                    self.assertGreaterEqual(title[1],canvas[1],trace)
+                    self.assertLessEqual(title[2],canvas[2],trace)
+                    self.assertLessEqual(title[3],canvas[3],trace)
+                    self.assertIsNotNone(panel.pending_request_filter)
+                    self.assertTrue(all(value.cget('text')=='—' for _,value,_,_ in panel.kpis.values()))
+                    release.set()
+                    deadline=time.monotonic()+10
+                    while panel.future is not None and time.monotonic()<deadline:
+                        root.update()
+                        time.sleep(.01)
+                    self.assertIsNone(panel.future)
+                    self.assertIsNone(panel.pending_request_filter)
+                    self.assertEqual(panel.stats['requests'],1)
+            finally:
+                release.set()
+                root.destroy()
+                panel.executor.shutdown(wait=True,cancel_futures=True)
+                panel.calculator.shutdown(wait=True,cancel_futures=True)
+                panel.snapshot_reader.shutdown(wait=True,cancel_futures=True)
+
     def assert_log_visible(self, root, panel):
         tree = panel.trees["request"]
         self.assertTrue(tree.winfo_ismapped())
@@ -442,6 +678,35 @@ class WorkbenchStatisticsScalingTests(unittest.TestCase):
                 if row_top >= top and row_bottom <= bottom:
                     visible += 1
         self.assertGreaterEqual(visible, 2, f"only {visible} complete request rows are visible")
+        ancestors=[]
+        widget=tree
+        while widget is not None:
+            ancestors.append((widget.winfo_rootx(), widget.winfo_rooty(),
+                              widget.winfo_width(), widget.winfo_height()))
+            widget=widget.master
+        left=max(x for x, y, width, height in ancestors)
+        right=min(x + width for x, y, width, height in ancestors)
+        upper=max(y for x, y, width, height in ancestors)
+        lower=min(y + height for x, y, width, height in ancestors)
+        columns=tree.cget("columns")
+        self.assertEqual(len(columns), 6)
+        for item in children[:2]:
+            model=tree.item(item, "values")[1]
+            for column in columns:
+                bounds=tree.bbox(item, column)
+                self.assertTrue(bounds, (item, column))
+                x=tree.winfo_rootx() + bounds[0]
+                y=tree.winfo_rooty() + bounds[1]
+                self.assertGreaterEqual(x, left, column)
+                self.assertLessEqual(x + bounds[2], right, column)
+                self.assertGreaterEqual(y, upper, column)
+                self.assertLessEqual(y + bounds[3], lower, column)
+                if panel._quiet_density[1]:
+                    caption=tree.heading(column, "text")
+                    self.assertGreaterEqual(bounds[2] - 4,
+                                            panel._request_heading_font.measure(caption), caption)
+                if column == "model" and model in ("gpt-6-astra", "gpt-6.1-sol") and panel._quiet_density[1]:
+                    self.assertGreaterEqual(bounds[2] - 4, panel._request_font.measure(model), model)
         for title, value, _note, _bar in panel.kpis.values():
             self.assertGreaterEqual(title.winfo_width(), title.winfo_reqwidth())
             self.assertGreaterEqual(value.winfo_width(), value.winfo_reqwidth())

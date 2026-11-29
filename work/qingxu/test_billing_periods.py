@@ -10,6 +10,7 @@ from pathlib import Path
 import billing
 from billing import daily, filter_requests, group_requests, period_bounds, period_buckets, summary
 from test_billing import request
+from ui_date_range import custom_bounds
 
 
 UTC = timezone.utc
@@ -107,6 +108,18 @@ class PeriodTests(unittest.TestCase):
         self.assertEqual(len(occupied),2)
         self.assertTrue(occupied[0].endswith('-04:00'))
         self.assertTrue(occupied[1].endswith('-05:00'))
+
+    def test_custom_times_reject_24_hours_and_invalid_minutes(self):
+        for start_time, end_time in (("24:00", "23:59"), ("00:00", "24:00"),
+                                     ("23:60", "23:59"), ("00:00", "25:00")):
+            with self.subTest(start=start_time, end=end_time):
+                with self.assertRaisesRegex(ValueError, "时间无效"):
+                    custom_bounds("2026-11-11", "2026-11-11", start_time, end_time,
+                                  self.now, "UTC")
+        _, _, start, end = custom_bounds("2026-11-11", "2026-11-11", "00:00", "23:59",
+                                         self.now, "UTC")
+        self.assertEqual((start, end), (datetime(2026, 11, 11, tzinfo=UTC),
+                                        datetime(2026, 11, 12, tzinfo=UTC)))
 
     def test_invalid_or_naive_time_ranges_rejected(self):
         with self.assertRaises(ValueError):period_bounds('近 7 天',datetime(2026,1,1))

@@ -1,0 +1,323 @@
+{
+  "source": "candidate",
+  "source_sha256_at_start": {
+    "tools/fixtures/demo.py": "677762165dbc1a0c9de344b78034bd8d4dc51ce1d6e755ecea6e5ac71b3d78cf",
+    "work/qingxu/app.py": "1148a9a2d6537f4f79c5700c23497c655ea991ce1ab76263ce0e426974f4cac9",
+    "work/qingxu/billing.py": "6ea924d2de089a298a0e639f6925b9d931a0c331ff77c2c0fb6f7a178e07e3e3",
+    "work/qingxu/billing_index.py": "1b31b630657b4ec36f02177f7ab27c227117bdc9e389f69d16270c65921a25de",
+    "work/qingxu/chats.py": "5a9674ea8b4bdc8c8c1054289a85ed89860e6a61e54a3c617e54003beb87bb25",
+    "work/qingxu/config_store.py": "efcca5245eb88bf3f5e65497d030f331b4bf617753aadfced9a6143afab980a6",
+    "work/qingxu/context_usage.py": "00ab1ca931e703359a00fe7d20154ee53b6f99b5065238faecdb547969582c5d",
+    "work/qingxu/core.py": "1c6d212fdea8b8cfef314c67771838c928e39875c112bc3530872a19623d5722",
+    "work/qingxu/dashboard.py": "1220df50a0a3f92947fc7e5777ad03e058b12f8d1e4436bd22c5e04f4e28a3b4",
+    "work/qingxu/handoff.py": "0437b2782d29f525c29c1dad0b2d406a768827264acef4358e905c495d15a933",
+    "work/qingxu/knowledge.py": "9d7e29eed4f7cfafab5521405715f7af57305d9cc68ac6da2936f0899cda8b0b",
+    "work/qingxu/launch.pyw": "3fe60e304b8c4e6e04c796360754415c461ea8d741c7915e540abe76176fb9f7",
+    "work/qingxu/monitor.py": "9144d0d3b89e2e873695375b977992aaf9c7cd72104fa39cf5c5ec3b2bb2dd29",
+    "work/qingxu/preferences.py": "e9c16048e60c1b964d848b65135b6b587aca98ee9da0da7557c63fd79e0f37cc",
+    "work/qingxu/privacy.py": "20777841a907adcb84261cca2ff3382e454662b72358485ac5bc3f31062fdca8",
+    "work/qingxu/prompts.py": "9558d1286ef83806edc53d59cbac5ed3c3bc5ca2b96314bb93ebfe8586fef5f2",
+    "work/qingxu/relay.py": "930ba3d4fb801553183e58af36803f937193d9a25f47a1ce5b378f7288ce3226",
+    "work/qingxu/sync.py": "6ac5be6ed34f6885329843ce0f6f0cafbc9cfcd15218b94f2a669d865b124bd8",
+    "work/qingxu/ui_billing.py": "63168e99c6af7518e2c7b0f292e8e6a50dfdb01bae0c4176df089d900f1df7fc",
+    "work/qingxu/ui_brand.py": "e6d3b282f683fad6a29a1c71527624320708b1b477a15d627e38e97071194446",
+    "work/qingxu/ui_controls.py": "77be43e930875ab7a9cf9d06dc4ea30848ac5deffe42fc2265fa0a094190bb60",
+    "work/qingxu/ui_date_range.py": "2ee727630d3bee320166d44325236fb17017392111e5a2f548ec283665b4dc3b",
+    "work/qingxu/ui_handoff.py": "3f43ce148dc0d46cfca681356ed128d0afb8813b8c87b2e3d85ffb90974e7848",
+    "work/qingxu/ui_monitor.py": "be9f1126bceffe589442f25aa449cdfe4bc67535f63a6ac8be2d3b0d4f847d35",
+    "work/qingxu/ui_motion.py": "c952a6a2ef641eb1f4e8929a03290566334f96ca882e4f68209bb79fa69f25c8",
+    "work/qingxu/ui_preferences.py": "2f868d14ddfb57bcc4a783d33a766be1297853551c117af20c4128b48bdcf3f8",
+    "work/qingxu/ui_quiet.py": "c5f38324d7b0dbe1232ac42fa43c2e192d5b7e681ac52445c91eb856e792f0cc",
+    "work/qingxu/usage.py": "a6dc4a0f281b26eeaf5f1ba497eb40f3a0429e7e30fa3ea97ebae174fb58655c",
+    "work/qingxu/workbench.py": "9133bc32860ec36f729ec36e9c0f754baf7c40348a422c8f29c8ff7be5313ae0"
+  },
+  "source_sha256_at_end": {
+    "tools/fixtures/demo.py": "677762165dbc1a0c9de344b78034bd8d4dc51ce1d6e755ecea6e5ac71b3d78cf",
+    "work/qingxu/app.py": "1148a9a2d6537f4f79c5700c23497c655ea991ce1ab76263ce0e426974f4cac9",
+    "work/qingxu/billing.py": "6ea924d2de089a298a0e639f6925b9d931a0c331ff77c2c0fb6f7a178e07e3e3",
+    "work/qingxu/billing_index.py": "1b31b630657b4ec36f02177f7ab27c227117bdc9e389f69d16270c65921a25de",
+    "work/qingxu/chats.py": "5a9674ea8b4bdc8c8c1054289a85ed89860e6a61e54a3c617e54003beb87bb25",
+    "work/qingxu/config_store.py": "efcca5245eb88bf3f5e65497d030f331b4bf617753aadfced9a6143afab980a6",
+    "work/qingxu/context_usage.py": "00ab1ca931e703359a00fe7d20154ee53b6f99b5065238faecdb547969582c5d",
+    "work/qingxu/core.py": "1c6d212fdea8b8cfef314c67771838c928e39875c112bc3530872a19623d5722",
+    "work/qingxu/dashboard.py": "1220df50a0a3f92947fc7e5777ad03e058b12f8d1e4436bd22c5e04f4e28a3b4",
+    "work/qingxu/handoff.py": "0437b2782d29f525c29c1dad0b2d406a768827264acef4358e905c495d15a933",
+    "work/qingxu/knowledge.py": "9d7e29eed4f7cfafab5521405715f7af57305d9cc68ac6da2936f0899cda8b0b",
+    "work/qingxu/launch.pyw": "3fe60e304b8c4e6e04c796360754415c461ea8d741c7915e540abe76176fb9f7",
+    "work/qingxu/monitor.py": "9144d0d3b89e2e873695375b977992aaf9c7cd72104fa39cf5c5ec3b2bb2dd29",
+    "work/qingxu/preferences.py": "e9c16048e60c1b964d848b65135b6b587aca98ee9da0da7557c63fd79e0f37cc",
+    "work/qingxu/privacy.py": "20777841a907adcb84261cca2ff3382e454662b72358485ac5bc3f31062fdca8",
+    "work/qingxu/prompts.py": "9558d1286ef83806edc53d59cbac5ed3c3bc5ca2b96314bb93ebfe8586fef5f2",
+    "work/qingxu/relay.py": "930ba3d4fb801553183e58af36803f937193d9a25f47a1ce5b378f7288ce3226",
+    "work/qingxu/sync.py": "6ac5be6ed34f6885329843ce0f6f0cafbc9cfcd15218b94f2a669d865b124bd8",
+    "work/qingxu/ui_billing.py": "63168e99c6af7518e2c7b0f292e8e6a50dfdb01bae0c4176df089d900f1df7fc",
+    "work/qingxu/ui_brand.py": "e6d3b282f683fad6a29a1c71527624320708b1b477a15d627e38e97071194446",
+    "work/qingxu/ui_controls.py": "77be43e930875ab7a9cf9d06dc4ea30848ac5deffe42fc2265fa0a094190bb60",
+    "work/qingxu/ui_date_range.py": "2ee727630d3bee320166d44325236fb17017392111e5a2f548ec283665b4dc3b",
+    "work/qingxu/ui_handoff.py": "3f43ce148dc0d46cfca681356ed128d0afb8813b8c87b2e3d85ffb90974e7848",
+    "work/qingxu/ui_monitor.py": "be9f1126bceffe589442f25aa449cdfe4bc67535f63a6ac8be2d3b0d4f847d35",
+    "work/qingxu/ui_motion.py": "c952a6a2ef641eb1f4e8929a03290566334f96ca882e4f68209bb79fa69f25c8",
+    "work/qingxu/ui_preferences.py": "2f868d14ddfb57bcc4a783d33a766be1297853551c117af20c4128b48bdcf3f8",
+    "work/qingxu/ui_quiet.py": "c5f38324d7b0dbe1232ac42fa43c2e192d5b7e681ac52445c91eb856e792f0cc",
+    "work/qingxu/usage.py": "a6dc4a0f281b26eeaf5f1ba497eb40f3a0429e7e30fa3ea97ebae174fb58655c",
+    "work/qingxu/workbench.py": "9133bc32860ec36f729ec36e9c0f754baf7c40348a422c8f29c8ff7be5313ae0"
+  },
+  "source_changed_during_run": false,
+  "fixture": "synthetic matching JSONL and files/events SQLite",
+  "requests": 200000,
+  "dpi": 192,
+  "fixture_step_seconds": 1,
+  "mode": "published-snapshot",
+  "concurrent_ui_regression": false,
+  "operation": "today sidebar action and automatic refresh",
+  "expected_filtered_count": 50000,
+  "started_at_utc": "2026-11-29T07:08:49.715919+00:00",
+  "snapshot_build_ms_excluded": 12651.6,
+  "feedback_on_return": {
+    "status_text": "正在增量读取本机数值记录…",
+    "status_label_mapped": false,
+    "button_text": "同步中…",
+    "button_mapped": false,
+    "button_disabled": true
+  },
+  "submit_ms": 8.3,
+  "first_true_row_ms": 331.1,
+  "first_two_complete_rows_ms": 331.1,
+  "final_complete_visible_rows": 6,
+  "warm_first_row_target_met": true,
+  "first_response_id": "benchmark-0000000",
+  "first_page_response_ids": [
+    "benchmark-0000000",
+    "benchmark-0000001",
+    "benchmark-0000002",
+    "benchmark-0000003",
+    "benchmark-0000004",
+    "benchmark-0000005",
+    "benchmark-0000006",
+    "benchmark-0000007",
+    "benchmark-0000008",
+    "benchmark-0000009",
+    "benchmark-0000010",
+    "benchmark-0000011"
+  ],
+  "first_page_response_count": 12,
+  "first_page_visible_ids": [
+    "benchmark-0000000",
+    "benchmark-0000001",
+    "benchmark-0000002",
+    "benchmark-0000003",
+    "benchmark-0000004",
+    "benchmark-0000005"
+  ],
+  "first_page_visible_count": 6,
+  "first_page_snapshot_as_of": "11-29 15:08",
+  "displayed_response_ids": [
+    "benchmark-0000000",
+    "benchmark-0000001",
+    "benchmark-0000002",
+    "benchmark-0000003",
+    "benchmark-0000004",
+    "benchmark-0000005",
+    "benchmark-0000006",
+    "benchmark-0000007",
+    "benchmark-0000008",
+    "benchmark-0000009",
+    "benchmark-0000010",
+    "benchmark-0000011",
+    "benchmark-0000012",
+    "benchmark-0000013",
+    "benchmark-0000014",
+    "benchmark-0000015",
+    "benchmark-0000016",
+    "benchmark-0000017",
+    "benchmark-0000018",
+    "benchmark-0000019",
+    "benchmark-0000020",
+    "benchmark-0000021",
+    "benchmark-0000022",
+    "benchmark-0000023",
+    "benchmark-0000024",
+    "benchmark-0000025",
+    "benchmark-0000026",
+    "benchmark-0000027",
+    "benchmark-0000028",
+    "benchmark-0000029",
+    "benchmark-0000030",
+    "benchmark-0000031",
+    "benchmark-0000032",
+    "benchmark-0000033",
+    "benchmark-0000034",
+    "benchmark-0000035",
+    "benchmark-0000036",
+    "benchmark-0000037",
+    "benchmark-0000038",
+    "benchmark-0000039",
+    "benchmark-0000040",
+    "benchmark-0000041",
+    "benchmark-0000042",
+    "benchmark-0000043",
+    "benchmark-0000044",
+    "benchmark-0000045",
+    "benchmark-0000046",
+    "benchmark-0000047",
+    "benchmark-0000048",
+    "benchmark-0000049",
+    "benchmark-0000050",
+    "benchmark-0000051",
+    "benchmark-0000052",
+    "benchmark-0000053",
+    "benchmark-0000054",
+    "benchmark-0000055",
+    "benchmark-0000056",
+    "benchmark-0000057",
+    "benchmark-0000058",
+    "benchmark-0000059",
+    "benchmark-0000060",
+    "benchmark-0000061",
+    "benchmark-0000062",
+    "benchmark-0000063",
+    "benchmark-0000064",
+    "benchmark-0000065",
+    "benchmark-0000066",
+    "benchmark-0000067",
+    "benchmark-0000068",
+    "benchmark-0000069",
+    "benchmark-0000070",
+    "benchmark-0000071",
+    "benchmark-0000072",
+    "benchmark-0000073",
+    "benchmark-0000074",
+    "benchmark-0000075",
+    "benchmark-0000076",
+    "benchmark-0000077",
+    "benchmark-0000078",
+    "benchmark-0000079",
+    "benchmark-0000080",
+    "benchmark-0000081",
+    "benchmark-0000082",
+    "benchmark-0000083",
+    "benchmark-0000084",
+    "benchmark-0000085",
+    "benchmark-0000086",
+    "benchmark-0000087",
+    "benchmark-0000088",
+    "benchmark-0000089",
+    "benchmark-0000090",
+    "benchmark-0000091",
+    "benchmark-0000092",
+    "benchmark-0000093",
+    "benchmark-0000094",
+    "benchmark-0000095",
+    "benchmark-0000096",
+    "benchmark-0000097",
+    "benchmark-0000098",
+    "benchmark-0000099"
+  ],
+  "displayed_response_count": 100,
+  "full_statistics_ms": 4331.9,
+  "idle_calibration_ms": 1500.3,
+  "idle_heartbeat_samples": 94,
+  "idle_heartbeat_largest_gap_ms": 38.3,
+  "heartbeat_samples": 282,
+  "heartbeat_largest_gap_ms": 225.9,
+  "heartbeat_largest_gap_start_ms": 4690.4,
+  "heartbeat_largest_gap_end_ms": 4916.3,
+  "heartbeat_breakdown": {
+    "before_complete": {
+      "gap_ms": 148.4,
+      "start_ms": 401.5,
+      "end_ms": 549.9
+    },
+    "crossing_complete": null,
+    "after_complete": {
+      "gap_ms": 225.9,
+      "start_ms": 4690.4,
+      "end_ms": 4916.3
+    }
+  },
+  "completed_backend_calls_ms": {
+    "query_snapshot": [
+      3.5
+    ],
+    "scan": [
+      2.7
+    ],
+    "load": [
+      3302.5
+    ],
+    "publish_snapshot": [
+      15.9
+    ]
+  },
+  "first_page_timeline": [
+    {
+      "event": "first_page_submitted",
+      "at_ms": 7.1
+    },
+    {
+      "event": "first_page_worker_started",
+      "at_ms": 7.5
+    },
+    {
+      "event": "first_page_worker_finished",
+      "at_ms": 11.1
+    },
+    {
+      "event": "first_page_done_polled",
+      "at_ms": 39.2
+    },
+    {
+      "event": "first_page_callback_started",
+      "at_ms": 39.2
+    },
+    {
+      "event": "preview_draw_started",
+      "at_ms": 39.3
+    },
+    {
+      "event": "preview_draw_finished",
+      "at_ms": 41.5
+    },
+    {
+      "event": "first_page_callback_finished",
+      "at_ms": 41.7
+    }
+  ],
+  "long_callbacks": [
+    {
+      "callback": "_fit_density",
+      "at_ms": 10.0,
+      "duration_ms": 10.3
+    },
+    {
+      "callback": "_poll",
+      "at_ms": 3590.7,
+      "duration_ms": 5.7
+    },
+    {
+      "callback": "_draw_table",
+      "at_ms": 4325.3,
+      "duration_ms": 6.4
+    },
+    {
+      "callback": "_show_view",
+      "at_ms": 4313.8,
+      "duration_ms": 18.1
+    },
+    {
+      "callback": "_receive_calculations",
+      "at_ms": 4313.6,
+      "duration_ms": 18.3
+    }
+  ],
+  "event_loop_driver": "Tk mainloop with scheduled bounded checks",
+  "window_size": [
+    980,
+    680
+  ],
+  "tk_effective_dpi": 191.8,
+  "finished_request_count": 50000,
+  "inactive_desktop_confirmed": true,
+  "today_period": "今天",
+  "today_chart_period": "hour"
+}

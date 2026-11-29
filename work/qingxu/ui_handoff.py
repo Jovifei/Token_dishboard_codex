@@ -18,6 +18,7 @@ BORDER = "#D9D9DE"
 from ui_brand import BrandMark, set_window_icon
 from ui_controls import ChoiceButton
 from ui_motion import attach_motion_tree
+from ui_quiet import TINT, BLUE as QUIET_BLUE
 
 
 class HandoffPanel(ttk.Frame):
@@ -42,6 +43,7 @@ class HandoffPanel(ttk.Frame):
         self._responsive_rows = []
         self._responsive_modes = {}
         self._narrow_mode = None
+        self._footer_compact = None
         self.step = tk.IntVar(self, value=1)
         self.mode = tk.StringVar(self, value="inline")
         self.policy = tk.StringVar(self, value="none")
@@ -96,7 +98,10 @@ class HandoffPanel(ttk.Frame):
                   relief=[("pressed", "flat")])
         if getattr(self.app.root, "_qingxu_quiet", False):
             style.configure("HandoffStep.TButton", background=BG, padding=(12, 10))
-            style.configure("Selected.HandoffStep.TButton", background=BG, padding=(12, 10))
+            style.configure("Selected.HandoffStep.TButton", background=TINT, foreground=QUIET_BLUE,
+                            padding=(12, 10))
+            style.map("Selected.HandoffStep.TButton",
+                      background=[("active", "#E2ECFF"), ("!active", TINT)])
         self.step_buttons = []
         self.step_lines = []
         for i in range(3):
@@ -131,6 +136,15 @@ class HandoffPanel(ttk.Frame):
 
     def _resize(self, event):
         self.canvas.itemconfigure(self.window_id, width=max(1, event.width))
+        top = self.winfo_toplevel()
+        compact = (getattr(self.app, "footer", None) is not None and top.winfo_height() <= 740
+                   and float(top.tk.call("tk", "scaling")) >= 2.0)
+        if compact != self._footer_compact:
+            self._footer_compact = compact
+            if compact:
+                self.footer_feedback.pack_forget()
+            else:
+                self.footer_feedback.pack(anchor="w", fill="x", pady=(6, 0))
         width = max(240, event.width - 80)
         def wrap(parent):
             for child in parent.winfo_children():
@@ -188,12 +202,12 @@ class HandoffPanel(ttk.Frame):
         return box
 
     def _build_old(self, card):
-        ttk.Label(card, text="把提示词发给旧聊，让它回复一段摘要。",
+        ttk.Label(card, text="复制下方指令发给旧聊，再把回复粘贴到下一步。",
                   style="CardMuted.TLabel", wraplength=830).pack(anchor="w", pady=(3, 2))
         self.old_text = self._text(card, 8)
         self.old_options_visible = tk.BooleanVar(self, value=False)
         self.old_options_toggle = ttk.Button(
-            card, text="知识处理与模板  ▾",
+            card, text="知识库与指令模板（可选）  ▾",
             command=lambda: self._switch_options(self.old_options_visible, self._toggle_old_options))
         self.old_options_toggle.pack(anchor="w")
         self.old_options = ttk.Frame(card, style="Card.TFrame")
@@ -229,8 +243,6 @@ class HandoffPanel(ttk.Frame):
         self._responsive_rows.append((actions, list(actions.winfo_children())))
 
     def _build_summary(self, card):
-        ttk.Label(card, text="粘贴摘要，或读取旧聊保存的 Markdown 文件。",
-                  style="CardMuted.TLabel", wraplength=830).pack(anchor="w", pady=(3, 5))
         bar = ttk.Frame(card, style="Card.TFrame")
         bar.pack(fill="x")
         self.paste_button = ttk.Button(bar, text="粘贴摘要",
@@ -253,9 +265,11 @@ class HandoffPanel(ttk.Frame):
         self.summary_text = self._text(card, 8)
         self.summary_text.tag_configure("source_metadata", elide=True)
         self.summary_text.bind("<<Modified>>", self._summary_edited)
+        ttk.Label(card, text="粘贴摘要，或读取旧聊保存的 Markdown 文件。",
+                  style="CardMuted.TLabel", wraplength=830).pack(anchor="w", pady=(3, 5))
         self.summary_options_visible = tk.BooleanVar(self, value=False)
         self.summary_options_toggle = ttk.Button(
-            card, text="更多摘要选项  ▾",
+            card, text="读取历史或打开目录  ▾",
             command=lambda: self._switch_options(self.summary_options_visible, self._toggle_summary_options))
         self.summary_options_toggle.pack(anchor="w", pady=(3, 0))
         self.summary_options = ttk.Frame(card, style="Card.TFrame")
@@ -271,20 +285,21 @@ class HandoffPanel(ttk.Frame):
         self.save_button = ttk.Button(actions, text="保存为 Markdown",
                                       command=lambda: self._guard(self.save_summary))
         self.save_button.pack(side="left")
-        ttk.Button(actions, text="下一步：给新聊发指令 →", style="Primary.TButton",
-                   command=lambda: self.show_step(3)).pack(side="right")
+        self.next_new_button = ttk.Button(actions, text="下一步：给新聊发指令 →", style="Primary.TButton",
+                                          command=lambda: self.show_step(3))
+        self.next_new_button.pack(side="right")
         self._responsive_rows.append((actions, list(actions.winfo_children())))
 
     def _build_new(self, card):
-        ttk.Label(card, text="在同项目新建聊天，粘贴指令后继续任务。",
-                  style="CardMuted.TLabel", wraplength=830).pack(anchor="w", pady=(3, 5))
         modes = ttk.Frame(card, style="Card.TFrame")
         modes.pack(fill="x")
-        ttk.Radiobutton(modes, text="携带摘要 · 可直接粘贴", variable=self.mode,
+        ttk.Radiobutton(modes, text="直接携带摘要", variable=self.mode,
                         value="inline").pack(side="left")
-        ttk.Radiobutton(modes, text="读取已保存的 Markdown", variable=self.mode,
+        ttk.Radiobutton(modes, text="读取已保存文件", variable=self.mode,
                         value="file").pack(side="left", padx=(18, 0))
         self.new_text = self._text(card, 8)
+        ttk.Label(card, text="在同项目新建聊天，粘贴指令后继续任务。",
+                  style="CardMuted.TLabel", wraplength=830).pack(anchor="w", pady=(3, 5))
         self.goal_visible = tk.BooleanVar(self, value=False)
         self.goal_toggle = ttk.Button(
             card, text="指定下一阶段目标（可选）  ▾",
@@ -325,7 +340,8 @@ class HandoffPanel(ttk.Frame):
 
     def _toggle_old_options(self):
         self.old_options_toggle.configure(
-            text="知识处理与模板  ▴" if self.old_options_visible.get() else "知识处理与模板  ▾")
+            text="知识库与指令模板（可选）  ▴" if self.old_options_visible.get()
+            else "知识库与指令模板（可选）  ▾")
         if self.old_options_visible.get():
             self.old_options.pack(fill="x", pady=(6, 0), after=self.old_options_toggle)
         else:
@@ -333,7 +349,8 @@ class HandoffPanel(ttk.Frame):
 
     def _toggle_summary_options(self):
         self.summary_options_toggle.configure(
-            text="更多摘要选项  ▴" if self.summary_options_visible.get() else "更多摘要选项  ▾")
+            text="读取历史或打开目录  ▴" if self.summary_options_visible.get()
+            else "读取历史或打开目录  ▾")
         if self.summary_options_visible.get():
             self.summary_options.pack(fill="x", pady=(5, 0), after=self.summary_options_toggle)
         else:
@@ -394,7 +411,10 @@ class HandoffPanel(ttk.Frame):
                 style="Selected.HandoffStep.TButton" if i == value else "HandoffStep.TButton")
             self.step_lines[i - 1].configure(background=INK if i == value else BORDER)
         self.pages[value - 1].pack(fill="both", expand=True)
-        self.footer_pages[value - 1].pack(fill="x", before=self.footer_feedback)
+        if self.footer_feedback.winfo_manager():
+            self.footer_pages[value - 1].pack(fill="x", before=self.footer_feedback)
+        else:
+            self.footer_pages[value - 1].pack(fill="x")
         self.canvas.yview_moveto(0)
         self._update()
 
@@ -507,7 +527,7 @@ class HandoffPanel(ttk.Frame):
             return
         self.summary_text.tag_add("source_metadata", "1.0", "2.0")
         self.summary_identity.set("来源标记与当前项目一致" + (" · " + "；".join(warnings) if warnings else ""))
-        self.summary_identity_label.pack(anchor="w", before=self.summary_text.master)
+        self.summary_identity_label.pack(anchor="w", after=self.summary_text.master)
 
     def _invalidate_new_feedback(self):
         self._copied_new = ""
@@ -544,6 +564,7 @@ class HandoffPanel(ttk.Frame):
                        self.import_button, self.read_old_button, self.recent_button):
             button.configure(state="normal" if selected else "disabled")
         self.save_button.configure(state="normal" if selected and summary else "disabled")
+        self.next_new_button.configure(state="normal" if selected and summary else "disabled")
         usable = selected and bool(summary) and (self.mode.get() == "inline" or saved)
         for button in (self.copy_new_button, self.generate_new_button):
             button.configure(state="normal" if usable else "disabled")

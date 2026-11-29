@@ -1,5 +1,8 @@
 import json
 from datetime import datetime, timezone
+import os
+import subprocess
+import sys
 import tempfile
 import tkinter as tk
 import unittest
@@ -14,6 +17,89 @@ except ImportError:
 
 from test_relay import RelayFixture
 from test_dashboard import fixture
+
+
+class LauncherSwitchIntervalTests(unittest.TestCase):
+    CHILD = r'''
+import json, runpy, sys, types
+from contextlib import ExitStack
+from unittest.mock import patch
+
+case = json.load(sys.stdin)
+real_get, real_set = sys.getswitchinterval, sys.setswitchinterval
+original = real_get()
+observed = []
+fake_app = types.ModuleType("app")
+fake_app.main = lambda path: observed.append([str(path), real_get()])
+try:
+    real_set(case["initial"])
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(sys, "platform", case["platform"]))
+        stack.enter_context(patch.dict(sys.modules, {"app": fake_app}))
+        if case.get("failure"):
+            kind = {"AttributeError": AttributeError, "RuntimeError": RuntimeError,
+                    "OSError": OSError, "ValueError": ValueError}[case["failure"]]
+            stack.enter_context(patch.object(sys, case["method"], side_effect=kind("unavailable")))
+            tune = None
+        else:
+            tune = stack.enter_context(patch.object(sys, "setswitchinterval", wraps=real_set))
+        for _ in range(case["runs"]):
+            runpy.run_path(case["launcher"], run_name=case["run_name"])
+        calls = tune.call_count if tune else None
+    after = real_get()
+finally:
+    real_set(original)
+print(json.dumps({"observed": observed, "calls": calls, "after": after,
+                  "original": original, "restored": real_get()}))
+'''
+
+    def run_launcher(self, *, platform, initial, runs=1, run_name="__main__", method=None, failure=None):
+        with tempfile.TemporaryDirectory() as directory:
+            environment = os.environ.copy()
+            for name in ("TEMP", "TMP", "HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
+                         "QINGXU_CODEX_HOME", "CODEX_HOME", "QINGXU_DATA_DIR"):
+                environment[name] = directory
+            request = {"platform": platform, "initial": initial, "runs": runs, "run_name": run_name,
+                       "method": method, "failure": failure,
+                       "launcher": str(Path(__file__).with_name("launch.pyw"))}
+            process = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", self.CHILD],
+                                     input=json.dumps(request), capture_output=True, text=True,
+                                     encoding="utf8", env=environment, timeout=30,
+                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            result = json.loads(process.stdout)
+            self.assertAlmostEqual(result["restored"], result["original"], delta=0.000002)
+            return result, str(Path(directory).absolute())
+
+    def test_launcher_limits_only_windows_without_raising_smaller_values(self):
+        for platform, initial, expected in (("win32", 0.005, 0.0005),
+                                            ("win32", 0.0002, 0.0002),
+                                            ("linux", 0.005, 0.005)):
+            with self.subTest(platform=platform, initial=initial):
+                result, directory = self.run_launcher(platform=platform, initial=initial, runs=2)
+                self.assertEqual(result["calls"], int(platform == "win32" and initial > 0.0005))
+                self.assertEqual(len(result["observed"]), 2)
+                for path, actual in result["observed"]:
+                    self.assertEqual(path, directory)
+                    self.assertAlmostEqual(actual, expected, delta=0.000002)
+
+    def test_launcher_starts_when_switch_api_is_unavailable(self):
+        for method, failure in (("getswitchinterval", "AttributeError"),
+                                ("setswitchinterval", "RuntimeError"),
+                                ("setswitchinterval", "OSError"),
+                                ("setswitchinterval", "ValueError")):
+            with self.subTest(method=method, failure=failure):
+                result, directory = self.run_launcher(platform="win32", initial=0.005,
+                                                       method=method, failure=failure)
+                self.assertEqual(len(result["observed"]), 1)
+                self.assertEqual(result["observed"][0][0], directory)
+                self.assertAlmostEqual(result["observed"][0][1], 0.005, delta=0.000002)
+
+    def test_importing_launcher_does_not_change_interval_or_start_app(self):
+        result, _ = self.run_launcher(platform="win32", initial=0.005, run_name="qingxu_launcher_import")
+        self.assertEqual(result["observed"], [])
+        self.assertEqual(result["calls"], 0)
+        self.assertAlmostEqual(result["after"], 0.005, delta=0.000002)
 
 
 class AppTests(RelayFixture, unittest.TestCase):

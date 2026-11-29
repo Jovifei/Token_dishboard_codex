@@ -1,0 +1,50 @@
+{
+  "source_icon_sha256": "10b5e65a2a5161ad69d565c465b328de301a117e53fe68495c677aa45b99aa71",
+  "built_icon_sha256": "b1101ccd0fe080759f4b6c62a5f85d8c3dd3b27c1d6723dac86d914b5658968a",
+  "method": "byte comparison of decoded RGBA pixels for every ICO size",
+  "images": [
+    {
+      "size": [
+        16,
+        16
+      ],
+      "pixels_equal": true
+    },
+    {
+      "size": [
+        32,
+        32
+      ],
+      "pixels_equal": true
+    },
+    {
+      "size": [
+        48,
+        48
+      ],
+      "pixels_equal": true
+    },
+    {
+      "size": [
+        64,
+        64
+      ],
+      "pixels_equal": true
+    },
+    {
+      "size": [
+        128,
+        128
+      ],
+      "pixels_equal": true
+    },
+    {
+      "size": [
+        256,
+        256
+      ],
+      "pixels_equal": true
+    }
+  ],
+  "note": "Raw ICO files differ; decoded pixels match. The EXE resource itself is not byte-compared in this check."
+}

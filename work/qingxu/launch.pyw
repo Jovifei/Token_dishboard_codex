@@ -14,6 +14,13 @@ if __name__ == "__main__":
     if os.environ.get("QINGXU_DATA_DIR"):
         data_root = Path(os.environ["QINGXU_DATA_DIR"]).expanduser().absolute()
     try:
+        # Give the Tk thread more opportunities during Python-heavy background work.
+        if sys.platform == "win32":
+            try:
+                if sys.getswitchinterval() > 0.0005:
+                    sys.setswitchinterval(0.0005)
+            except (AttributeError, OSError, RuntimeError, ValueError):
+                pass  # Keep the application usable if this optional tuning is unavailable.
         from app import main
         main(data_root)
     except Exception:

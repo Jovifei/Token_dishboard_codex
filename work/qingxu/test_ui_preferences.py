@@ -149,6 +149,44 @@ class KnowledgeSettingsTests(unittest.TestCase):
         self.panel = PreferencesPanel(self.root, self.app)
         self.panel.pack(fill="both", expand=True)
 
+    def test_scrolled_settings_keep_keyboard_focus_visible(self):
+        self.root.tk.call("tk", "scaling", 192 / 72)
+        self.root.geometry("980x680+0+0")
+        self.panel.vars["knowledge_mode"].set("普通 Markdown 文件夹")
+        self.root.deiconify()
+        self.root.update()
+        canvas = self.panel.canvas
+        canvas.yview_moveto(0)
+        self.root.update()
+
+        def focus_and_check(widget):
+            widget.focus_force()
+            self.root.update()
+            self.assertIs(self.root.focus_get(), widget)
+            self.assertGreaterEqual(widget.winfo_rooty(), canvas.winfo_rooty())
+            self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(),
+                                 canvas.winfo_rooty() + canvas.winfo_height())
+
+        focus_and_check(self.panel.knowledge_combo)
+        focus_and_check(self.panel.knowledge_category_controls[0])
+        focus_and_check(self.panel.path_controls["snapshot_dir"][0])
+        focus_and_check(self.panel.path_controls["codex_home"][0])
+        # The fixed footer does not move the scrollable content.
+        before = canvas.yview()
+        self.panel.undo_button.configure(state="normal")
+        self.panel.undo_button.focus_force()
+        self.root.update()
+        self.assertIs(self.root.focus_get(), self.panel.undo_button)
+        self.assertEqual(canvas.yview(), before)
+
+        self.panel.pack_forget()
+        self.root.update()
+        before, focused = canvas.yview(), self.root.focus_get()
+        self.panel._show_content_focus(SimpleNamespace(widget=self.panel.path_controls["snapshot_dir"][0]))
+        self.root.update()
+        self.assertEqual(canvas.yview(), before)
+        self.assertIs(self.root.focus_get(), focused)
+
     def test_binding_requires_confirmation_and_limits_template_creation_to_current_project(self):
         self.panel.vars["knowledge_mode"].set("普通 Markdown 文件夹")
         with patch("ui_preferences.filedialog.askdirectory", return_value=str(self.notes)), \

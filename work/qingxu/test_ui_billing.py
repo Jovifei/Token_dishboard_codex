@@ -1,4 +1,5 @@
 """Real Tk checks on synthetic request metadata; no real user files touched."""
+import _tkinter
 from concurrent.futures import Future
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -242,6 +243,443 @@ class BillingGuiTests(unittest.TestCase):
         self.wait_for_sync()
         self.assertEqual(len(self.panel.requests),1)
 
+    def test_first_page_uses_verified_snapshot_while_scan_is_blocked(self):
+        path=self.home/'sessions'/'r.jsonl'
+        write(path,[meta(),ctx(),event('verified')])
+        index=BillingIndex(self.panel._index_directory(str(self.home)))
+        index.publish_snapshot(str(self.home),index.scan(self.home,self.home/'state.sqlite'))
+        write(path,[event('new')],mode='a')
+        started=threading.Event()
+        release=threading.Event()
+
+        class BlockedScan(BillingIndex):
+            def scan(self,*args,**kwargs):
+                started.set()
+                release.wait()  # The test releases this in both success and failure paths.
+                return super().scan(*args,**kwargs)
+
+        self.panel.result=None
+        self.panel.requests=[]
+        self.panel.period.set('全部')
+        try:
+            with patch('ui_billing.BillingIndex',BlockedScan):
+                self.panel.activate()
+                deadline=time.monotonic()+30
+                while (self.panel.snapshot_as_of is None or not started.is_set()) and time.monotonic()<deadline:
+                    self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                    time.sleep(.005)
+                self.assertTrue(started.is_set())
+                self.assertIsNotNone(self.panel.snapshot_as_of)
+                self.assertIsNotNone(self.panel.future)
+                self.assertFalse(self.panel.future.done())
+                self.assertEqual([r.response_id for r in self.panel.row_objects['request'].values()],['verified'])
+                self.assertTrue(all(value.cget('text')=='—' for _,value,_,_ in self.panel.kpis.values()))
+                self.assertIn('正在核对',self.panel.page_label.cget('text'))
+                release.set()
+                self.wait_for_sync()
+            self.assertIsNone(self.panel.snapshot_as_of)
+            self.assertEqual(self.panel.stats['requests'],2)
+            self.assertEqual({r.response_id for r in self.panel.row_objects['request'].values()},{'verified','new'})
+        finally:
+            release.set()
+
+    def _check_empty_snapshot_while_syncing(self, *, available=True, fail=False, nondefault_sort=False):
+        started,release=threading.Event(),threading.Event()
+        painted=threading.Event()
+        scan_observed=[]
+        scan_times=[]
+        paint_probes=[]
+        self.addCleanup(release.set)
+        row=self.r1
+        now=self.now
+
+        class ControlledIndex(BillingIndex):
+            @staticmethod
+            def query_snapshot(_directory,home,**_options):
+                return ({'source':home,'as_of_utc':now.isoformat(),
+                         'issues':{'file_limit_reached':1},'requests':[]} if available else None)
+            def scan(self,*args,**kwargs):
+                scan_observed.append(painted.is_set())
+                scan_times.append(time.monotonic())
+                started.set()
+                if not release.wait(10):raise TimeoutError('test did not release scan')
+                if fail:raise OSError('synthetic sync failure')
+                return {'issues':{}}
+            def load(self,*args,**kwargs):
+                return {'requests':[row],'issues':{}}
+
+        panel=self.panel
+        panel.result=None
+        panel.requests=[]
+        panel.period.set('全部')
+        if nondefault_sort:panel.sort_keys['request']=('model',True)
+        release_scan=panel._release_initial_scan
+        def track_release(presented=None):
+            title=panel.chart_title
+            if '暂无 · 核对中' in title.cget('text'):
+                paint_probes.append((title.winfo_ismapped(),title.winfo_rooty(),title.winfo_height(),
+                                     panel.canvas.winfo_rooty(),panel.canvas.winfo_height()))
+                if (title.winfo_ismapped() and panel.canvas.winfo_height()>1
+                        and title.winfo_rooty()>=panel.canvas.winfo_rooty()
+                        and title.winfo_rooty()+title.winfo_height()<=panel.canvas.winfo_rooty()+panel.canvas.winfo_height()):
+                    painted.set()
+            return release_scan(presented)
+        try:
+            with patch('ui_billing.BillingIndex',ControlledIndex), \
+                    patch.object(panel,'_release_initial_scan',side_effect=track_release):
+                # This action starts from an already displayed application.
+                self.root.update()
+                panel.pack_forget()
+                self.root.update()
+                panel.pack(fill='both',expand=True)
+                activated=time.monotonic()
+                panel.activate()
+                deadline=time.monotonic()+10
+                while not started.is_set() and time.monotonic()<deadline:
+                    self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                    time.sleep(.005)
+                self.assertTrue(started.is_set())
+                self.assertLess(scan_times[0]-activated,5)
+                if available and not scan_observed[0]:
+                    # The standalone fixture does not install Workbench's
+                    # production theme; allow only the bounded fallback here.
+                    self.assertGreaterEqual(scan_times[0]-activated,.65,str(paint_probes))
+                while 'first_page' in panel.calculations and time.monotonic()<deadline:
+                    self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                    time.sleep(.005)
+                self.assertNotIn('first_page',panel.calculations)
+                self.assertIsNotNone(panel.pending_request_filter)
+                self.assertFalse(panel.trees['request'].get_children())
+                self.assertTrue(all(value.cget('text')=='—' for _,value,_,_ in panel.kpis.values()))
+                if available:
+                    self.assertIsNotNone(panel.snapshot_as_of)
+                    self.assertIn('快照暂无记录',panel.page_label.cget('text'))
+                    self.assertIn('正在核对',panel.notice.get())
+                    self.assertIn('尚未完成',panel.notice.get())
+                    self.assertIn('范围可能不完整',panel.notice.get())
+                    self.assertIn(panel.snapshot_as_of,panel.chart_title.cget('text'))
+                else:
+                    self.assertIsNone(panel.snapshot_as_of)
+                    self.assertNotIn('暂无记录',panel.page_label.cget('text'))
+                with patch('ui_billing.filedialog.asksaveasfilename') as dialog:
+                    panel.export()
+                    dialog.assert_not_called()
+                panel.turn_page(1)
+                self.assertEqual(panel.page,0)
+                release.set()
+                self.wait_for_sync()
+            if fail:
+                self.assertTrue(panel.sync_failed)
+                self.assertIn('同步失败',panel.chart_title.cget('text'))
+                self.assertIn('同步失败',panel.notice.get())
+                self.assertIsNotNone(panel.pending_request_filter)
+                self.assertTrue(all(value.cget('text')=='—' for _,value,_,_ in panel.kpis.values()))
+            else:
+                self.assertIsNone(panel.pending_request_filter)
+                self.assertIsNone(panel.snapshot_as_of)
+                self.assertEqual(panel.stats['requests'],1)
+                self.assertEqual([r.response_id for r in panel.row_objects['request'].values()],
+                                 [row.response_id])
+        finally:
+            release.set()
+
+    def test_empty_verified_snapshot_is_provisional_until_sync_succeeds(self):
+        self._check_empty_snapshot_while_syncing()
+
+    def test_missing_snapshot_does_not_claim_no_records(self):
+        self._check_empty_snapshot_while_syncing(available=False)
+
+    def test_empty_verified_snapshot_preserves_sync_failure(self):
+        self._check_empty_snapshot_while_syncing(fail=True)
+
+    def test_empty_snapshot_with_nondefault_sort_remains_provisional_and_fails_safely(self):
+        self._check_empty_snapshot_while_syncing(fail=True,nondefault_sort=True)
+
+    def test_nonempty_snapshot_with_nondefault_sort_is_not_presented(self):
+        panel=self.panel
+        panel.active=True
+        panel.result=None
+        panel.requests=[]
+        panel.period.set('全部')
+        panel.sort_keys['request']=('model',True)
+        snapshot={'source':str(self.home),'as_of_utc':self.now.isoformat(),
+                  'issues':{},'requests':[self.r1]}
+        with patch.object(BillingIndex,'query_snapshot',return_value=snapshot):
+            panel.apply_filters()
+            deadline=time.monotonic()+10
+            while 'first_page' in panel.calculations and time.monotonic()<deadline:
+                self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                time.sleep(.005)
+        self.assertNotIn('first_page',panel.calculations)
+        self.assertIsNone(panel.snapshot_as_of)
+        self.assertIsNotNone(panel.pending_request_filter)
+        self.assertFalse(panel.trees['request'].get_children())
+        panel.source,panel.source_db=panel._source()
+        panel.future=Future()
+        panel.future.set_exception(OSError('synthetic sync failure'))
+        panel._poll()
+        self.assertTrue(panel.sync_failed)
+        self.assertIn('同步失败',panel.chart_title.cget('text'))
+        self.assertNotIn('暂无记录',panel.page_label.cget('text'))
+        self.assertFalse(panel.trees['request'].get_children())
+
+    def _check_replaced_snapshot_release_job_is_cancelled(self, *, make_timer):
+        panel=self.panel
+        panel.active=True
+        panel.result=None
+        panel.requests=[]
+        panel.period.set('全部')
+        presented=threading.Event()
+        panel.snapshot_presented=presented
+        panel.snapshot_release_deadline=time.monotonic()+10
+        calls=[]
+        def query(_directory,home,**options):
+            calls.append(options.get('provider',''))
+            return {'source':home,'as_of_utc':self.now.isoformat(),'issues':{},'requests':[]}
+        def complete_query():
+            deadline=time.monotonic()+5
+            while not panel.calculations['first_page'][0].done() and time.monotonic()<deadline:
+                time.sleep(.005)
+            self.assertTrue(panel.calculations['first_page'][0].done())
+            if panel.calculation_job is not None:
+                panel.after_cancel(panel.calculation_job)
+                panel.calculation_job=None
+            panel._receive_calculations()
+        def scheduled(identifier):
+            return identifier in self.root.tk.splitlist(self.root.tk.call('after','info'))
+        with patch.object(BillingIndex,'query_snapshot',side_effect=query):
+            panel.apply_filters()
+            complete_query()
+            old=panel.snapshot_release_job
+            self.assertTrue(old and scheduled(old))
+            if make_timer:
+                panel._cancel_snapshot_release()
+                with patch.object(panel.canvas,'winfo_height',return_value=1):
+                    panel._release_after_preview(presented,panel.snapshot_release_deadline)
+                old=panel.snapshot_release_job
+                self.assertTrue(old and scheduled(old))
+            panel.provider.set('synthetic-other-provider')
+            panel.apply_filters()
+            self.assertFalse(scheduled(old))
+            complete_query()
+            current=panel.snapshot_release_job
+            self.assertTrue(current and scheduled(current))
+            self.assertNotEqual(current,old)
+            self.assertEqual(calls,['','synthetic-other-provider'])
+            panel.destroy()
+            self.assertTrue(presented.is_set())
+            self.assertFalse(scheduled(old))
+            self.assertFalse(scheduled(current))
+            self.root.update()
+
+    def test_new_snapshot_completion_cancels_old_idle_before_destroy(self):
+        self._check_replaced_snapshot_release_job_is_cancelled(make_timer=False)
+
+    def test_new_snapshot_completion_cancels_old_timer_before_destroy(self):
+        self._check_replaced_snapshot_release_job_is_cancelled(make_timer=True)
+
+    def _check_stale_empty_snapshot(self, *, change_source):
+        entered,release=threading.Event(),threading.Event()
+        self.addCleanup(release.set)
+        calls=[]
+        now=self.now
+
+        def query(_directory,home,**_options):
+            calls.append(home)
+            if len(calls)==1:
+                entered.set()
+                if not release.wait(10):raise TimeoutError('test did not release snapshot')
+                return {'source':home,'as_of_utc':now.isoformat(),'issues':{},'requests':[]}
+            return None
+
+        panel=self.panel
+        panel.active=True
+        panel.result=None
+        panel.requests=[]
+        panel.period.set('全部')
+        try:
+            with patch.object(BillingIndex,'query_snapshot',side_effect=query):
+                panel.apply_filters()
+                self.assertTrue(entered.wait(5))
+                if change_source:
+                    self.app.prefs['codex_home']=str(self.home/'other')
+                    panel.source_changed()
+                else:
+                    panel.provider.set('synthetic-other-provider')
+                    panel.apply_filters()
+                release.set()
+                deadline=time.monotonic()+10
+                while 'first_page' in panel.calculations and time.monotonic()<deadline:
+                    self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                    time.sleep(.005)
+                self.assertNotIn('first_page',panel.calculations)
+            self.assertIsNone(panel.snapshot_as_of)
+            self.assertNotIn('快照暂无记录',panel.page_label.cget('text'))
+            self.assertFalse(panel.trees['request'].get_children())
+            self.assertEqual(len(calls),1 if change_source else 2)
+        finally:
+            release.set()
+
+    def test_stale_empty_snapshot_does_not_override_new_filter(self):
+        self._check_stale_empty_snapshot(change_source=False)
+
+    def test_stale_empty_snapshot_does_not_override_new_source(self):
+        self._check_stale_empty_snapshot(change_source=True)
+
+    def test_snapshot_error_releases_scan_after_ui_processing(self):
+        started=threading.Event()
+        row=self.r1
+        class FaultIndex(BillingIndex):
+            @staticmethod
+            def query_snapshot(*_args,**_kwargs):
+                raise OSError('synthetic snapshot failure')
+            def scan(self,*_args,**_kwargs):
+                started.set()
+                return {'issues':{}}
+            def load(self,*_args,**_kwargs):
+                return {'requests':[row],'issues':{}}
+        self.panel.result=None
+        self.panel.requests=[]
+        self.panel.period.set('全部')
+        with patch('ui_billing.BillingIndex',FaultIndex):
+            self.panel.activate()
+            deadline=time.monotonic()+10
+            while not started.is_set() and time.monotonic()<deadline:
+                self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                time.sleep(.005)
+            self.assertTrue(started.is_set())
+            self.wait_for_sync()
+        self.assertEqual(self.panel.stats['requests'],1)
+
+    def test_slow_snapshot_has_bounded_scan_wait(self):
+        entered,release,started=threading.Event(),threading.Event(),threading.Event()
+        self.addCleanup(release.set)
+        row=self.r1
+        class SlowIndex(BillingIndex):
+            @staticmethod
+            def query_snapshot(*_args,**_kwargs):
+                entered.set()
+                if not release.wait(10):raise TimeoutError('test did not release snapshot')
+                return None
+            def scan(self,*_args,**_kwargs):
+                started.set()
+                return {'issues':{}}
+            def load(self,*_args,**_kwargs):
+                return {'requests':[row],'issues':{}}
+        self.panel.result=None
+        self.panel.requests=[]
+        self.panel.period.set('全部')
+        try:
+            with patch('ui_billing.BillingIndex',SlowIndex):
+                self.panel.activate()
+                self.assertTrue(entered.wait(5))
+                # Do not pump Tk: the existing 0.85-second fallback must work
+                # even when the preview query or UI event loop is delayed.
+                self.assertTrue(started.wait(3))
+                release.set()
+                self.wait_for_sync()
+            self.assertEqual(self.panel.stats['requests'],1)
+        finally:
+            release.set()
+
+    def test_source_change_releases_waiting_scan_without_reading_old_source(self):
+        entered,release=threading.Event(),threading.Event()
+        self.addCleanup(release.set)
+        scans=[]
+        class DelayedIndex(BillingIndex):
+            @staticmethod
+            def query_snapshot(*_args,**_kwargs):
+                entered.set()
+                if not release.wait(10):raise TimeoutError('test did not release snapshot')
+                return None
+            def scan(self,*_args,**_kwargs):
+                scans.append('old')
+                return {'issues':{}}
+        self.panel.result=None
+        self.panel.requests=[]
+        try:
+            with patch('ui_billing.BillingIndex',DelayedIndex):
+                self.panel.activate()
+                self.assertTrue(entered.wait(5))
+                self.app.prefs['codex_home']=str(self.home/'other')
+                self.panel.source_changed()
+                release.set()
+                self.wait_for_sync()
+            self.assertFalse(scans)
+            self.assertIsNone(self.panel.snapshot_as_of)
+            self.assertFalse(self.panel.requests)
+        finally:
+            release.set()
+
+    def test_sync_failure_labels_snapshot_and_blocks_paging(self):
+        snapshot_rows=list(self.panel.trees['request'].get_children())
+        self.panel.snapshot_as_of='11-26 20:00'
+        self.panel.pending_request_filter=('test-source',)
+        self.panel.source,self.panel.source_db=self.panel._source()
+        self.panel.future=Future()
+        self.panel.future.set_exception(OSError('读取失败'))
+        self.panel._poll()
+        self.assertIn('同步失败',self.panel.chart_title.cget('text'))
+        self.assertIn('仅显示上次快照',self.panel.page_label.cget('text'))
+        self.assertEqual(list(self.panel.trees['request'].get_children()),snapshot_rows)
+        self.panel.turn_page(1)
+        self.assertEqual(self.panel.page,0)
+        self.assertIsNotNone(self.panel.pending_request_filter)
+
+        self.panel.active=True
+        self.panel.result=None
+        snapshot={'source':self.panel.source,'as_of_utc':self.now.isoformat(),
+                  'issues':{},'requests':[self.r1]}
+        with patch.object(BillingIndex,'query_snapshot',return_value=snapshot):
+            self.panel.period.set('全部')
+            self.panel.apply_filters()
+            deadline=time.monotonic()+30
+            while self.panel.snapshot_as_of is None and time.monotonic()<deadline:
+                self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                time.sleep(.005)
+        self.assertIsNotNone(self.panel.snapshot_as_of)
+        self.assertIn('同步失败',self.panel.chart_title.cget('text'))
+        self.assertIn('仅显示上次快照',self.panel.page_label.cget('text'))
+        self.assertIsNone(self.panel.future)
+
+    def test_pending_snapshot_uses_current_price_table(self):
+        started=threading.Event()
+        release=threading.Event()
+        calls=[]
+        row=self.r1
+        panel=self.panel
+        panel.active=True
+        panel.result=None
+        panel.requests=[]
+        old=panel.prices
+
+        def read_snapshot(_directory,home,**_options):
+            calls.append(home)
+            if len(calls)==1:
+                started.set()
+                if not release.wait(10):
+                    raise TimeoutError('test did not release the old price query')
+            return {'source':home,'as_of_utc':self.now.isoformat(),'issues':{},'requests':[row]}
+
+        with patch.object(BillingIndex,'query_snapshot',side_effect=read_snapshot), \
+                patch.object(panel,'_draw_table',wraps=panel._draw_table) as draw:
+            try:
+                panel.apply_filters()
+                self.assertTrue(started.wait(5))
+                rates=[{**rate,'input':'100'} for rate in old['rates']]
+                panel.prices={**old,'rates':rates}
+                panel.apply_filters()
+            finally:
+                release.set()
+            deadline=time.monotonic()+10
+            while not draw.called and time.monotonic()<deadline:
+                self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+                time.sleep(.005)
+            self.assertEqual(draw.call_count,1)
+            self.assertEqual(len(calls),2)
+            self.assertNotEqual(quote(row,old).amount,quote(row,panel.prices).amount)
+            self.assertEqual(draw.call_args.kwargs['preview_costs'],[quote(row,panel.prices).amount])
+
     @unittest.skipIf(zstd is None,'Python Zstandard decoder is unavailable')
     def test_real_compressed_archive_syncs_multiple_batches(self):
         items=[meta(),ctx(),event('request-a'),event('request-b'),event('request-c')]
@@ -283,7 +721,7 @@ class BillingGuiTests(unittest.TestCase):
         def scan(home,db,*,stop,include_requests):
             calls.append(('scan',threading.get_ident(),include_requests))
             return {'issues':{'resume_required':len(calls)<4,'bytes_read':100}}
-        def load(home,db,issues):
+        def load(home,db,issues,*,stop=None):
             calls.append(('load',threading.get_ident()))
             return {'requests':[r1],'issues':dict(issues)}
         def import_file(path):
@@ -333,7 +771,7 @@ class BillingGuiTests(unittest.TestCase):
             if not release.is_set():raise AssertionError('old worker did not finish')
             calls.append('new')
             return {'issues':{'resume_required':0,'bytes_read':10}}
-        def new_load(home,db,issues):
+        def new_load(home,db,issues,*,stop=None):
             calls.append('load')
             return {'requests':[r1],'issues':dict(issues)}
         old=SimpleNamespace(scan=old_scan)
@@ -352,7 +790,7 @@ class BillingGuiTests(unittest.TestCase):
         def scan(home,db,*,stop,include_requests):
             calls.append('scan')
             return {'issues':{'resume_required':1,'bytes_read':0,'compressed_read_errors':1}}
-        def load(home,db,issues):
+        def load(home,db,issues,*,stop=None):
             calls.append('load')
             return {'requests':[r1],'issues':dict(issues)}
         index=SimpleNamespace(scan=scan,load=load)
@@ -370,6 +808,52 @@ class BillingGuiTests(unittest.TestCase):
     def test_request_details_open(self):
         self.panel.request_detail(self.r1);self.root.update()
         dialogs=[c for c in self.panel.winfo_children() if isinstance(c,tk.Toplevel)]
-        self.assertEqual(len(dialogs),1);dialogs[0].destroy()
+        self.assertEqual(len(dialogs),1)
+        body=next(w for frame in dialogs[0].winfo_children() for w in frame.winfo_children() if isinstance(w,tk.Text))
+        content=body.get('1.0','end')
+        self.assertIn(self.r1.model,content)
+        self.assertIn(self.r1.time,content)
+        self.assertIn('当前价表 Token 估算：',content)
+        dialogs[0].destroy()
+
+    def test_clipped_model_hover_and_keyboard_details(self):
+        long_model='synthetic-model-with-an-extraordinarily-long-name-0123456789'
+        row=replace(self.r1,model=long_model)
+        self.panel.set_result({'requests':[row],'issues':{}})
+        self.panel.canvas.yview_moveto(1)
+        self.root.update()
+        tree=self.panel.trees['request']
+        iid=tree.get_children()[0]
+        tree.column('model',minwidth=64,width=80,stretch=False)
+        tree.selection_set(iid);tree.focus_force();self.root.update()
+        x,y,width,height=tree.bbox(iid,'model')
+        event=SimpleNamespace(x=x+width//2,y=y+height//2,x_root=tree.winfo_rootx()+x+width//2,
+                              y_root=tree.winfo_rooty()+y+height//2)
+        focused=self.root.focus_get()
+        self.panel._model_hover(event)
+        tip=self.panel._model_tip
+        self.assertIsNotNone(tip, (event.x, event.y, tree.bbox(iid,'time'), tree.identify_region(event.x,event.y),
+                                  tree.identify_column(event.x), tree.identify_row(event.y),
+                                  tree.bbox(iid,'model'), tree.column('model','width')))
+        self.assertIn(long_model,tip.winfo_children()[0].cget('text'))
+        self.assertIn('双击或按 Enter',tip.winfo_children()[0].cget('text'))
+        self.root.update()
+        self.assertIs(self.root.focus_get(),focused)
+        self.assertEqual(self.panel.row_objects['request'][iid].model,long_model)
+        tree.event_generate('<Leave>');self.root.update()
+        self.assertFalse(tip.winfo_exists())
+        tree.column('model',width=900,minwidth=64,stretch=False)
+        self.panel._model_hover(event)
+        self.assertIsNone(self.panel._model_tip)
+        tree.column('model',width=80,minwidth=64,stretch=False)
+        self.panel._model_hover(event)
+        self.assertIsNotNone(self.panel._model_tip)
+        self.panel.tables.select(self.panel.tab_frames['provider']);self.root.update()
+        self.assertIsNone(self.panel._model_tip)
+        self.panel.tables.select(self.panel.tab_frames['request']);self.root.update()
+        with patch.object(self.panel,'request_detail') as details:
+            tree.selection_set(iid);tree.focus_force();self.root.update()
+            tree.event_generate('<Return>');self.root.update()
+            details.assert_called_once_with(row)
 
 if __name__=='__main__':unittest.main()

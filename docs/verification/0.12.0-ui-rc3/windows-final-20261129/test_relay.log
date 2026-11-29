@@ -1,0 +1,16 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_ambiguous_mapping_blocked (test_relay.RelayTests.test_ambiguous_mapping_blocked) ... ok
+test_mapping_exact_pages (test_relay.RelayTests.test_mapping_exact_pages) ... ok
+test_mapping_missing_never_guessed (test_relay.RelayTests.test_mapping_missing_never_guessed) ... ok
+test_mapping_traversal_blocked (test_relay.RelayTests.test_mapping_traversal_blocked) ... ok
+test_observer_receipt_not_proof_of_process (test_relay.RelayTests.test_observer_receipt_not_proof_of_process) ... ok
+test_prompt_has_exact_identity_and_destination (test_relay.RelayTests.test_prompt_has_exact_identity_and_destination) ... ok
+test_recent_chats_survive_missing_relay_registry (test_relay.RelayTests.test_recent_chats_survive_missing_relay_registry) ... ok
+test_save_prompt_reads_version_before_save_and_calls_for_readback (test_relay.RelayTests.test_save_prompt_reads_version_before_save_and_calls_for_readback) ... ok
+test_selected_only (test_relay.RelayTests.test_selected_only) ... ok
+test_windowless_python_uses_console_command (test_relay.RelayTests.test_windowless_python_uses_console_command) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.109s
+
+OK

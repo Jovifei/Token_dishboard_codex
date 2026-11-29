@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import core
 from app import INHERIT
 from sync import sha
-from workbench import Workbench, final_models
+from workbench import Workbench, compact_today_cost, final_models
 
 
 class Value:
@@ -22,6 +22,13 @@ class Value:
 
 
 class FinalModelTests(unittest.TestCase):
+    def test_large_today_estimate_is_explicitly_approximate(self):
+        self.assertEqual(compact_today_cost('今日 —'), '今日 —')
+        self.assertEqual(compact_today_cost('今日 $12.34'), '今日 $12.34')
+        self.assertEqual(compact_today_cost('今日 $1,234.56'), '今日≈$1.2K')
+        self.assertEqual(compact_today_cost('今日 $125,533.14*'), '今日≈$126K*')
+        self.assertEqual(compact_today_cost('今日 $NaN'), '今日 $NaN')
+
     def test_main_change_validates_existing_efforts_against_new_inherited_model(self):
         parsed = core.parse(b'model="old"\nmodel_reasoning_effort="high"\n'
                             b'[agents]\ndefault_subagent_reasoning_effort="low"\n')

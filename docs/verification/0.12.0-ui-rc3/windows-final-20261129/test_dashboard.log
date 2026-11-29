@@ -1,0 +1,20 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_ambiguous_path_not_guessed (test_dashboard.ChatTests.test_ambiguous_path_not_guessed) ... ok
+test_named_human_chats_exact_mapping_and_read_only (test_dashboard.ChatTests.test_named_human_chats_exact_mapping_and_read_only) ... ok
+test_native_projects_membership_shared_roots_and_no_parent_guess (test_dashboard.ChatTests.test_native_projects_membership_shared_roots_and_no_parent_guess) ... ok
+test_no_create_missing_database (test_dashboard.ChatTests.test_no_create_missing_database) ... ok
+test_project_filter_precedes_pagination_and_does_not_write (test_dashboard.ChatTests.test_project_filter_precedes_pagination_and_does_not_write) ... ok
+test_sidebar_hides_stale_project_and_resolves_project_threads (test_dashboard.ChatTests.test_sidebar_hides_stale_project_and_resolves_project_threads) ... ok
+test_model_default_threshold_differs_from_capacity_and_tool_limit (test_dashboard.DefaultTests.test_model_default_threshold_differs_from_capacity_and_tool_limit) ... ok
+test_unset_missing_is_noop_and_complex_still_fails_closed (test_dashboard.DefaultTests.test_unset_missing_is_noop_and_complex_still_fails_closed) ... ok
+test_unset_only_selected_root_fields (test_dashboard.DefaultTests.test_unset_only_selected_root_fields) ... ok
+test_format_tokens (test_dashboard.UsageTests.test_format_tokens) ... ok
+test_group_by_project_and_title_preserving_child_and_unclassified_totals (test_dashboard.UsageTests.test_group_by_project_and_title_preserving_child_and_unclassified_totals) ... ok
+test_no_reasoning_double_count_and_unmapped_coverage (test_dashboard.UsageTests.test_no_reasoning_double_count_and_unmapped_coverage) ... ok
+test_reject_bad_counts_and_conservation (test_dashboard.UsageTests.test_reject_bad_counts_and_conservation) ... ok
+test_reject_scope_and_schema_mismatch (test_dashboard.UsageTests.test_reject_scope_and_schema_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.176s
+
+OK
