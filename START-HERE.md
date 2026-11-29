@@ -1,6 +1,6 @@
 # 轻续 Qingxu · 新聊天接手
 
-## 当前入口：Codex 上下文交接插件（0.1.0 候选）
+## 当前入口：Codex 上下文交接插件（0.1.0）
 
 当前方向是 Codex 上下文交接插件，入口文档为 [插件 README](plugins/qingxu-handoff/README.md)，清单为 [plugin.json](plugins/qingxu-handoff/plugin.json)。用法只有两步：旧聊天「保存交接」，同项目新聊天「继续上次」。不展示 Token 用量或费用，不启动独立窗口或后台服务。
 
@@ -9,7 +9,7 @@
 - 新插件源码（当前方向）：`plugins/qingxu-handoff/`
 - 旧 Windows 桌面版源码（历史，仅作参考）：`work/qingxu/`
 
-已验证：Windows 合成文件测试 22 项、官方 CLI 隔离安装识别、通过官方app-server的`plugin/read`接口发现「保存交接」「继续上次」两个技能；这不是实际新聊天执行。尚未验证：真实新聊天中生成摘要并由另一个新聊天读取执行。不宣称所有测试通过，也未发布 main、未安装到当前 Codex App。本机 `codex` 命令是 Magpie 包装，正式安装应使用官方 `codex.exe`，步骤见 [插件 README](plugins/qingxu-handoff/README.md)。
+已验证：真实 Codex App 中旧聊天「保存交接」并读回、同项目独立新聊天恢复并实际输出（执行的是合成任务，不是用户生产任务）；跨项目拒绝退出码 1；当前 Codex 官方安装与仅插件名自动加载通过；Windows 合成文件测试 22 项通过。额外已安装保存复测因 Codex 宿主额度限制中断，未生成新交接；多来源真实聊天交互未运行，不计通过；同项目多来源存取已有自动测试覆盖。发布身份与 CI 以 PR #5、[版本记录](docs/版本记录.md)和固定 Tag `qingxu-plugin-v0.1.0` 为准；本条随 PR 合 main 生效。详见[插件 README](plugins/qingxu-handoff/README.md) 与[发布结果](docs/verification/qingxu-plugin-0.1.0/release-result.json)。
 
 下方为旧 Windows 桌面版的接手与验收历史，原样保留。
 

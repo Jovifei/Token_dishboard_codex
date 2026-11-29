@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Taipei",
+  "change_id": "QX-20261129-PLUGIN-02",
+  "version": "0.1.0",
+  "code_payload_commit": "775f6d050969215adc1d6a3fb362abee247c68e6",
+  "supersedes_candidate_status": "result.json",
+  "unit_tests": {
+    "total": 22,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "exit_code": 0
+  },
+  "real_codex_app": {
+    "data": "synthetic task in real independent Codex App chats",
+    "producer_thread": "01a226dd-8341-7910-b0e2-708f3891ccdb",
+    "consumer_thread": "01a226e0-1af9-7373-a729-d67b86fb6194",
+    "foreign_project_thread": "01a226e2-3222-74c1-804d-350e7b23c93c",
+    "installed_name_only_thread": "01a226e9-451b-7152-a536-3806c21419f5",
+    "producer_saved_read_verified": true,
+    "consumer_not_given_task_values_or_marker": true,
+    "consumer_read_verified_and_executed": true,
+    "consumer_result_matches_independent_expected": true,
+    "foreign_project_read_exit_code": 1,
+    "foreign_project_output_untouched": true,
+    "installed_name_only_discovered_cache_skill": true,
+    "installed_name_only_list_read_execute_exit_codes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "installed_name_only_result_matches_expected": true,
+    "ui_container": "Existing Downloads project alias retained; actual task roots and every command cwd explicitly use isolated E: fixtures"
+  },
+  "installation": {
+    "current_daily_codex": true,
+    "method": "official native Codex executable, not Magpie wrapper",
+    "stable_source": "E:/AI_Tools/Codex/plugins/qingxu-handoff/0.1.0",
+    "native_plugin_id": "qingxu-handoff@qingxu-local",
+    "installed": true,
+    "enabled": true,
+    "unrelated_config_values_preserved": true,
+    "config_backup_retained_locally": true,
+    "installed_payload_matches_zip": true
+  },
+  "package": {
+    "path": "install/plugins/Qingxu-Handoff-0.1.0-Codex-Plugin.zip",
+    "bytes": 18450,
+    "sha256": "4178a3162fd00ec62208a966a89f3f705fb45d888ebbe188bfe434c87b74cadc"
+  },
+  "limitations": {
+    "additional_installed_save_turn": "interrupted by host usage limit after loading installed qingxu-save; no new handoff file, not counted as passed",
+    "actual_multi_source_chat_selection": "not run after host usage limit; same-project multiple-source storage covered by unit tests",
+    "first_consumer_fixture": "precreated empty result caused exclusive-create FileExistsError; agent inspected the empty file then completed authorized write; installed retest used absent output and completed without command errors",
+    "other_platforms": "not physically tested",
+    "legacy_display_scale_and_isolated_login": "still deferred; unrelated to this plugin release"
+  },
+  "legacy_desktop_and_data_preserved": true,
+  "final_ci_and_merge": "see PR #5 checks and fixed release tag",
+  "executors": [
+    "qiniu/deepseek/deepseek-v4.1-flash-1017",
+    "qiniu/z-ai/glm-5.3-flash"
+  ],
+  "execution_notes": "Successful fixture and strict-audit jobs verified model identity. Some documentation attempts completed edits but were rejected overall for missing identity headers; those attempts are retained as failed and all published edits were independently reviewed. WorkBuddy token failure and a reasoning-budget-empty attempt are retained; not counted as pass."
+}

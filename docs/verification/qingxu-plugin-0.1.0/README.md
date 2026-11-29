@@ -1,3 +1,16 @@
+# 轻续 Codex 交接插件 0.1.0 · 正式核心验收
+
+2026-11-29，Windows 本机，正式核心验收完成。数据为合成任务，但核心验证在真实 Codex App 中运行；本段以 [release-result.json](release-result.json) 为准。
+
+- 22项 Windows 回归全过：0失败、0异常、0跳过，退出码0。
+- 真实 CodexApp：旧聊保存并读回验证；独立新聊在未给予任务值或标记的情况下读取并执行，结果与独立预期一致；跨项目读拒绝（退出1，原输出未动）；正式安装后仅给插件名的 list/read/execute 4条命令退出码全0，结果符合预期。
+- 已安装到当前日用 Codex（官方原生 exe，非 Magpie 包装），installed=true、enabled=true，其他配置值保留、本地留有配置备份，安装产物与ZIP一致。
+- 包 `install/plugins/Qingxu-Handoff-0.1.0-Codex-Plugin.zip`：18,450字节，SHA-256 `4178a3162fd00ec62208a966a89f3f705fb45d888ebbe188bfe434c87b74cadc`，与受测产物一致。
+- 局限（不计通过，也不等于插件执行报错）：额外已安装 SAVE 复测因宿主 usage limit 中断，未产生新交接文件；多来源真实聊天选择未跑（同项目多来源由单测覆盖）；其他平台未实测。不能声称全功能全通过。
+- 旧桌面缩放与隔离登录仍暂缓。源码 payload：`775f6d050969215adc1d6a3fb362abee247c68e6`。本条随 PR #5 合入 main 后生效；CI、合并与固定 Tag `qingxu-plugin-v0.1.0` 以对应记录为准。
+
+## 历史候选验收（2026-11-29，已被上方正式验收取代）
+
 # 轻续 Codex 交接插件 0.1.0 · 候选验收
 
 2026-11-29，Windows 本机。该版本是独立插件候选，不是桌面版升级发布。旧桌面版 `0.12.0-ui-rc3`、快捷方式与数据保留，未安装到日用 Codex App。真实新聊天执行尚未验收；不合入 main，不分配正式 Tag。
