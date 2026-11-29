@@ -19,6 +19,26 @@ handoff = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(handoff)
 
 
+def prompt_paths(prompt):
+    """从恢复提示中只解析出两个 JSON 字符串路径（项目路径与交接文件路径）。"""
+    decoder = json.JSONDecoder()
+    paths, index = [], 0
+    while True:
+        start = prompt.find('"', index)
+        if start < 0:
+            break
+        try:
+            value, index = decoder.raw_decode(prompt, start)
+        except ValueError:
+            index = start + 1
+            continue
+        if isinstance(value, str) and Path(value).is_absolute():
+            paths.append(value)
+    if len(paths) != 2:
+        raise AssertionError(f"恢复提示中应恰有两个 JSON 路径字符串，实际为 {len(paths)}")
+    return paths
+
+
 class HandoffPluginTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="qingxu-plugin-")
@@ -191,6 +211,86 @@ class HandoffPluginTests(unittest.TestCase):
                 if isinstance(node, ast.ImportFrom) and node.module:
                     self.assertNotIn(node.module.split(".")[0], banned)
 
+
+    def test_child_worktree_binds_separately_and_prompt_keeps_exact_path(self):
+        parent_path, _ = handoff.project_identity(self.project)
+        worktree = self.project / "独立 子工作树"
+        worktree.mkdir()
+        child_path, _ = handoff.project_identity(worktree)
+        parent = self.save("父项目")
+        child = handoff.save(worktree, self.input, "子工作树", self.store)
+        self.assertEqual(parent["metadata"]["project_path"], str(parent_path))
+        self.assertEqual(child["metadata"]["project_path"], str(child_path))
+        self.assertNotEqual(parent["metadata"]["project_key"], child["metadata"]["project_key"])
+        self.assertEqual(prompt_paths(parent["resume_prompt"]), [str(parent_path), parent["file"]])
+        self.assertEqual(prompt_paths(child["resume_prompt"]), [str(child_path), child["file"]])
+        self.assertIn(json.dumps(str(child_path), ensure_ascii=False), child["resume_prompt"])
+        self.assertNotIn(json.dumps(str(parent_path), ensure_ascii=False), child["resume_prompt"])
+        with self.assertRaises(ValueError):
+            handoff.load(self.project, child["file"], self.store)
+        with self.assertRaises(ValueError):
+            handoff.load(worktree, parent["file"], self.store)
+
+    def test_special_char_paths_roundtrip_by_reading_saved_file(self):
+        name = "中文 空格 '单引号'"
+        if os.name != "nt":
+            name += ' "双引号"'
+        worktree = self.root / name
+        worktree.mkdir()
+        saved = handoff.save(worktree, self.input, "特殊路径", self.store)
+        project_arg, file_arg = prompt_paths(saved["resume_prompt"])
+        self.assertEqual(project_arg, str(handoff.project_identity(worktree)[0]))
+        self.assertEqual(file_arg, saved["file"])
+        self.assertTrue(Path(project_arg).is_dir())
+        self.assertTrue(Path(file_arg).is_file())
+        loaded = handoff.load(project_arg, file_arg, self.store)
+        self.assertEqual(loaded["status"], "READ_VERIFIED")
+        expected = self.input.read_text(encoding="utf-8")
+        self.assertEqual(loaded["summary"], expected)
+        self.assertIn(expected, Path(file_arg).read_text(encoding="utf-8"))
+        with self.assertRaises(ValueError):
+            handoff.load(str(self.project), file_arg, self.store)
+
+    def test_cli_new_chat_parent_cwd_reads_from_prompt_paths(self):
+        worktree = self.project / "中文 空格 工作树"
+        worktree.mkdir()
+        base = [sys.executable, str(PLUGIN / "scripts/handoff.py")]
+        saved = subprocess.run(base + ["save", "--project", str(worktree), "--store", str(self.store),
+                                       "--input", str(self.input), "--source", "子工作树"],
+                               capture_output=True, text=True, cwd=str(self.project), timeout=20)
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        receipt = json.loads(saved.stdout)
+        self.assertEqual(receipt["status"], "SAVED_READ_VERIFIED")
+        project_arg, file_arg = prompt_paths(receipt["resume_prompt"])
+        self.assertEqual(project_arg, str(handoff.project_identity(worktree)[0]))
+        read = subprocess.run(base + ["read", "--project", project_arg, "--store", str(self.store),
+                                      "--file", file_arg],
+                              capture_output=True, text=True, cwd=str(self.project), timeout=20)
+        self.assertEqual(read.returncode, 0, read.stderr)
+        self.assertEqual(json.loads(read.stdout)["status"], "READ_VERIFIED")
+        wrong = subprocess.run(base + ["read", "--project", str(self.project), "--store", str(self.store),
+                                       "--file", file_arg],
+                               capture_output=True, text=True, cwd=str(self.project), timeout=20)
+        self.assertEqual(wrong.returncode, 1)
+        self.assertEqual(json.loads(wrong.stdout)["status"], "ERROR")
+
+    def test_old_handoff_read_generates_prompt_without_rewriting_file(self):
+        saved = self.save()
+        file = Path(saved["file"])
+        before = file.read_bytes()
+        before_mtime = file.stat().st_mtime_ns
+        loaded = handoff.load(self.project, saved["file"], self.store)
+        self.assertEqual(file.read_bytes(), before)
+        self.assertEqual(file.stat().st_mtime_ns, before_mtime)
+        self.assertEqual(loaded["resume_prompt"], saved["resume_prompt"])
+        self.assertIn("$qingxu-handoff:qingxu-resume", loaded["resume_prompt"])
+        self.assertIn("默认 cwd", loaded["resume_prompt"])
+        self.assertIn("父目录", loaded["resume_prompt"])
+        self.assertEqual(prompt_paths(loaded["resume_prompt"]),
+                         [str(handoff.project_identity(self.project)[0]), saved["file"]])
+        meta = json.loads(before.split(b"\n", 1)[0][len(handoff.HEADER):-4].decode("utf-8"))
+        self.assertEqual(meta["schema"], 1)
+        self.assertNotIn("resume_prompt", meta)
 
     def test_cli_save_read_list_roundtrip(self):
         base = [sys.executable, str(PLUGIN / "scripts/handoff.py")]

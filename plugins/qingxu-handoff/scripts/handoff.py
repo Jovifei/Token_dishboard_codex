@@ -53,6 +53,20 @@ def summary_text(raw):
     return text
 
 
+def resume_prompt(project_path, file_path):
+    """Complete copyable new-chat message; both paths stay JSON strings."""
+    project_arg = json.dumps(str(project_path), ensure_ascii=False)
+    file_arg = json.dumps(str(file_path), ensure_ascii=False)
+    return (
+        "使用 $qingxu-handoff:qingxu-resume 继续原任务。\n"
+        f"唯一项目/工作树执行目录（JSON字符串）：{project_arg}\n"
+        f"交接文件（JSON字符串）：{file_arg}\n"
+        "不得用默认 cwd、父目录、插件目录或其他目录替代工作树。先运行 read，"
+        "--project 与 --file 分别取上面两个 JSON 字符串解析后的确切路径，"
+        "原样按当前工具或 shell 安全传参，不把 JSON 引号当作路径字符；核对通过后再继续。"
+    )
+
+
 def load(project, file, store=None):
     path, key, folder = folder_for(project, store)
     target = safe_path(Path(file))
@@ -84,8 +98,9 @@ def load(project, file, store=None):
         warnings.append("交接超过一天，先核对现场。")
     if age < -300:
         warnings.append("交接时间在未来，请核对本机时钟与来源。")
-    return {"status": "READ_VERIFIED", "file": str(target), "metadata": meta,
-            "summary": body, "warnings": warnings}
+    return {"status": "READ_VERIFIED", "file": str(target),
+            "resume_prompt": resume_prompt(path, target),
+            "metadata": meta, "summary": body, "warnings": warnings}
 
 
 def save(project, input_file, source_label, store=None, source_thread_id=None):
