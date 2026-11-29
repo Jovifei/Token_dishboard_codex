@@ -534,7 +534,6 @@ class WorkbenchTests(unittest.TestCase):
             self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(), bottom)
 
 class WorkbenchStatisticsScalingTests(unittest.TestCase):
-    @unittest.skipUnless(sys.platform == "win32", "Native HWND visibility requires Windows")
     def test_today_empty_snapshot_visible_before_scan_with_workbench_theme(self):
         with tempfile.TemporaryDirectory(prefix='qingxu-empty-preview-') as folder:
             fixture=demo.create(Path(folder)/'fixture')
@@ -560,19 +559,28 @@ class WorkbenchStatisticsScalingTests(unittest.TestCase):
             root.after(1500,root.quit)
             root.mainloop()
             self.assertEqual(app.page,'handoff')
-            user=ctypes.WinDLL('user32',use_last_error=True)
-            user.GetWindowRect.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.RECT))
-            user.GetWindowRect.restype=wintypes.BOOL
-            user.IsWindowVisible.argtypes=(wintypes.HWND,)
-            user.IsWindowVisible.restype=wintypes.BOOL
+            widgets={'root':root,'canvas':panel.canvas,'title':panel.chart_title}
             handles={name:widget.winfo_id() for name,widget in
-                     (('root',root),('canvas',panel.canvas),('title',panel.chart_title))}
+                     widgets.items()}
             started,release=threading.Event(),threading.Event()
             trace={'release':[],'scan':None}
             now=datetime.now(timezone.utc)
             row=replace(Request.from_dict(billing_demo.requests()[0]),time=now.isoformat())
 
             def native_geometry():
+                if sys.platform != 'win32':
+                    # Only called on the UI thread; the worker reads this release snapshot below.
+                    return {name:{'ok':bool(widget.winfo_exists()),
+                                  'visible':bool(widget.winfo_viewable()),
+                                  'rect':[widget.winfo_rootx(),widget.winfo_rooty(),
+                                          widget.winfo_rootx()+widget.winfo_width(),
+                                          widget.winfo_rooty()+widget.winfo_height()]}
+                            for name,widget in widgets.items()}
+                user=ctypes.WinDLL('user32',use_last_error=True)
+                user.GetWindowRect.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.RECT))
+                user.GetWindowRect.restype=wintypes.BOOL
+                user.IsWindowVisible.argtypes=(wintypes.HWND,)
+                user.IsWindowVisible.restype=wintypes.BOOL
                 result={}
                 for name,handle in handles.items():
                     rect=wintypes.RECT()
@@ -586,7 +594,9 @@ class WorkbenchStatisticsScalingTests(unittest.TestCase):
                 def query_snapshot(_directory,home,**_options):
                     return {'source':home,'as_of_utc':now.isoformat(),'issues':{},'requests':[]}
                 def scan(self,*_args,**_kwargs):
-                    trace['scan']={'at':time.monotonic(),'geometry':native_geometry()}
+                    geometry=(native_geometry() if sys.platform == 'win32'
+                              else trace['release'][-1]['geometry'])
+                    trace['scan']={'at':time.monotonic(),'geometry':geometry}
                     started.set()
                     if not release.wait(10):raise TimeoutError('test did not release scan')
                     return {'issues':{}}
