@@ -1,0 +1,41 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_append_incremental_no_rescan (test_billing_index.IndexTests.test_append_incremental_no_rescan) ... ok
+test_budget_reports_incomplete (test_billing_index.IndexTests.test_budget_reports_incomplete) ... ok
+test_cached_records_resolve_current_project_identity_without_rescan (test_billing_index.IndexTests.test_cached_records_resolve_current_project_identity_without_rescan) ... ok
+test_cancel (test_billing_index.IndexTests.test_cancel) ... ok
+test_child_project_uses_only_unique_trusted_parent_without_rescan (test_billing_index.IndexTests.test_child_project_uses_only_unique_trusted_parent_without_rescan) ... ok
+test_conflicting_duplicate_times_and_status_are_excluded (test_billing_index.IndexTests.test_conflicting_duplicate_times_and_status_are_excluded) ... ok
+test_conflicting_request_removed_not_last_wins (test_billing_index.IndexTests.test_conflicting_request_removed_not_last_wins) ... ok
+test_deleted_file_not_left_in_totals (test_billing_index.IndexTests.test_deleted_file_not_left_in_totals) ... ok
+test_duplicates_in_same_and_archived_copy (test_billing_index.IndexTests.test_duplicates_in_same_and_archived_copy) ... ok
+test_empty_import_not_success (test_billing_index.IndexTests.test_empty_import_not_success) ... ok
+test_import_conflict_rolls_back_all (test_billing_index.IndexTests.test_import_conflict_rolls_back_all) ... ok
+test_import_idempotence (test_billing_index.IndexTests.test_import_idempotence) ... ok
+test_import_validation_atomic (test_billing_index.IndexTests.test_import_validation_atomic) ... ok
+test_inherited_meta_does_not_replace_owner (test_billing_index.IndexTests.test_inherited_meta_does_not_replace_owner) ... ok
+test_inherited_request_not_charged_to_child (test_billing_index.IndexTests.test_inherited_request_not_charged_to_child) ... ok
+test_matching_duplicate_can_enrich_reported_status (test_billing_index.IndexTests.test_matching_duplicate_can_enrich_reported_status) ... ok
+test_model_switch_uses_matching_turn (test_billing_index.IndexTests.test_model_switch_uses_matching_turn) ... ok
+test_no_snapshot_counted_as_request (test_billing_index.IndexTests.test_no_snapshot_counted_as_request) ... ok
+test_oversize_record_excluded (test_billing_index.IndexTests.test_oversize_record_excluded) ... ok
+test_oversized_body_drains_across_budget_then_indexes_next_request (test_billing_index.IndexTests.test_oversized_body_drains_across_budget_then_indexes_next_request) ... ok
+test_partial_line_waits_for_newline (test_billing_index.IndexTests.test_partial_line_waits_for_newline) ... ok
+test_request_record_and_context_model (test_billing_index.IndexTests.test_request_record_and_context_model) ... ok
+test_rewrite_rescans_removes_deleted_requests (test_billing_index.IndexTests.test_rewrite_rescans_removes_deleted_requests) ... ok
+test_sensitive_message_body_not_saved (test_billing_index.IndexTests.test_sensitive_message_body_not_saved) ... ok
+test_snapshot_binds_chat_database_and_preserves_separate_generations (test_billing_index.IndexTests.test_snapshot_binds_chat_database_and_preserves_separate_generations) ... ok
+test_snapshot_cancel_rolls_back_and_reader_sees_previous_generation (test_billing_index.IndexTests.test_snapshot_cancel_rolls_back_and_reader_sees_previous_generation) ... ok
+test_snapshot_future_schema_not_read_or_overwritten (test_billing_index.IndexTests.test_snapshot_future_schema_not_read_or_overwritten) ... ok
+test_snapshot_matches_verified_filters_and_deserializes_only_limit (test_billing_index.IndexTests.test_snapshot_matches_verified_filters_and_deserializes_only_limit) ... ok
+test_snapshot_missing_is_read_only_and_old_ledger_unchanged (test_billing_index.IndexTests.test_snapshot_missing_is_read_only_and_old_ledger_unchanged) ... ok
+test_snapshot_only_accepts_sealed_same_source_load (test_billing_index.IndexTests.test_snapshot_only_accepts_sealed_same_source_load) ... ok
+test_snapshot_refreshes_on_new_event_and_relevant_project_mapping (test_billing_index.IndexTests.test_snapshot_refreshes_on_new_event_and_relevant_project_mapping) ... ok
+test_snapshot_unchanged_result_reuses_rows_and_updates_diagnostics (test_billing_index.IndexTests.test_snapshot_unchanged_result_reuses_rows_and_updates_diagnostics) ... ok
+test_source_scope_is_separate (test_billing_index.IndexTests.test_source_scope_is_separate) ... ok
+test_symlink_not_followed (test_billing_index.IndexTests.test_symlink_not_followed) ... skipped 'symlink permissions unavailable'
+test_unknown_turn_model_not_just_latest_model (test_billing_index.IndexTests.test_unknown_turn_model_not_just_latest_model) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 2.431s
+
+OK (skipped=1)

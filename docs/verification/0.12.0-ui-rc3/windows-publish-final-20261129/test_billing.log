@@ -1,0 +1,57 @@
+Native Windows Tk on inactive desktop. Fixture and temp directories are isolated.
+test_all_missing_is_unknown_not_zero (test_billing.BillingMathTests.test_all_missing_is_unknown_not_zero) ... ok
+test_api_usage_nested_shape (test_billing.BillingMathTests.test_api_usage_nested_shape) ... ok
+test_assumptions_are_disclosed (test_billing.BillingMathTests.test_assumptions_are_disclosed) ... ok
+test_bad_cache_lifetime_splits_rejected (test_billing.BillingMathTests.test_bad_cache_lifetime_splits_rejected) ... ok
+test_cache_is_weighted_by_input_not_request_percent (test_billing.BillingMathTests.test_cache_is_weighted_by_input_not_request_percent) ... ok
+test_cache_write_may_be_excluded_from_raw_input (test_billing.BillingMathTests.test_cache_write_may_be_excluded_from_raw_input) ... ok
+test_chat_completion_shape (test_billing.BillingMathTests.test_chat_completion_shape) ... ok
+test_cost_components_and_reasoning_not_double_billed (test_billing.BillingMathTests.test_cost_components_and_reasoning_not_double_billed) ... ok
+test_csv_formula_escape_and_full_precision (test_billing.BillingMathTests.test_csv_formula_escape_and_full_precision) ... ok
+test_currency_contract (test_billing.BillingMathTests.test_currency_contract) ... ok
+test_daily_reconciles_with_total (test_billing.BillingMathTests.test_daily_reconciles_with_total) ... ok
+test_day_buckets_reuse_timezone_and_keep_local_day (test_billing.BillingMathTests.test_day_buckets_reuse_timezone_and_keep_local_day) ... ok
+test_duplicate_prices_rejected (test_billing.BillingMathTests.test_duplicate_prices_rejected) ... ok
+test_exact_ids_per_provider_in_groups (test_billing.BillingMathTests.test_exact_ids_per_provider_in_groups) ... ok
+test_filter_all_dimensions (test_billing.BillingMathTests.test_filter_all_dimensions) ... ok
+test_filter_normalizes_selected_directory_once (test_billing.BillingMathTests.test_filter_normalizes_selected_directory_once) ... ok
+test_invalid_date_range (test_billing.BillingMathTests.test_invalid_date_range) ... ok
+test_invalid_usage_not_clamped (test_billing.BillingMathTests.test_invalid_usage_not_clamped) ... ok
+test_long_context_applies_to_entire_request (test_billing.BillingMathTests.test_long_context_applies_to_entire_request) ... ok
+test_long_context_surcharge_is_not_missing_data_assumption (test_billing.BillingMathTests.test_long_context_surcharge_is_not_missing_data_assumption) ... ok
+test_long_threshold_excludes_output (test_billing.BillingMathTests.test_long_threshold_excludes_output) ... ok
+test_missing_cache_split_excluded_from_cache_ratio (test_billing.BillingMathTests.test_missing_cache_split_excluded_from_cache_ratio) ... ok
+test_missing_write_price_only_matters_when_used (test_billing.BillingMathTests.test_missing_write_price_only_matters_when_used) ... ok
+test_mixed_cache_lifetimes_split_before_price (test_billing.BillingMathTests.test_mixed_cache_lifetimes_split_before_price) ... ok
+test_naive_timestamp_rejected (test_billing.BillingMathTests.test_naive_timestamp_rejected) ... ok
+test_nan_infinite_negative_money_rejected (test_billing.BillingMathTests.test_nan_infinite_negative_money_rejected) ... ok
+test_no_status_or_timings_inferred (test_billing.BillingMathTests.test_no_status_or_timings_inferred) ... ok
+test_no_usage_is_not_zero (test_billing.BillingMathTests.test_no_usage_is_not_zero) ... ok
+test_old_serialized_requests_stay_compatible (test_billing.BillingMathTests.test_old_serialized_requests_stay_compatible) ... ok
+test_oversized_usage_rejected (test_billing.BillingMathTests.test_oversized_usage_rejected) ... ok
+test_partial_totals_keep_missing_coverage (test_billing.BillingMathTests.test_partial_totals_keep_missing_coverage) ... ok
+test_price_save_readback_backup_and_conflict (test_billing.BillingMathTests.test_price_save_readback_backup_and_conflict) ... ok
+test_project_identity_groups_worktrees_and_keeps_unrelated_names_separate (test_billing.BillingMathTests.test_project_identity_groups_worktrees_and_keeps_unrelated_names_separate) ... ok
+test_regional_price (test_billing.BillingMathTests.test_regional_price) ... ok
+test_reported_amount_cannot_claim_another_currency (test_billing.BillingMathTests.test_reported_amount_cannot_claim_another_currency) ... ok
+test_reported_cost_does_not_fallback_to_estimate (test_billing.BillingMathTests.test_reported_cost_does_not_fallback_to_estimate) ... ok
+test_request_time_cache_preserves_validation_and_serialization (test_billing.BillingMathTests.test_request_time_cache_preserves_validation_and_serialization) ... ok
+test_strict_missing_conditions (test_billing.BillingMathTests.test_strict_missing_conditions) ... ok
+test_success_denominator_is_known_attempts (test_billing.BillingMathTests.test_success_denominator_is_known_attempts) ... ok
+test_sum_without_per_request_rounding (test_billing.BillingMathTests.test_sum_without_per_request_rounding) ... ok
+test_summary_reuses_rate_id_only_within_each_price_snapshot (test_billing.BillingMathTests.test_summary_reuses_rate_id_only_within_each_price_snapshot) ... ok
+test_tier_and_retention_multipliers (test_billing.BillingMathTests.test_tier_and_retention_multipliers) ... ok
+test_timezone_at_date_boundary (test_billing.BillingMathTests.test_timezone_at_date_boundary) ... ok
+test_timing_consistency (test_billing.BillingMathTests.test_timing_consistency) ... ok
+test_unknown_model_not_silently_zero (test_billing.BillingMathTests.test_unknown_model_not_silently_zero) ... ok
+test_unknown_project_without_directory_is_not_named_after_first_import (test_billing.BillingMathTests.test_unknown_project_without_directory_is_not_named_after_first_import) ... ok
+test_unknown_provider_not_matched_by_model_name (test_billing.BillingMathTests.test_unknown_provider_not_matched_by_model_name) ... ok
+test_unknown_tier_does_not_become_standard (test_billing.BillingMathTests.test_unknown_tier_does_not_become_standard) ... ok
+test_unsupported_retention_not_priced_as_zero (test_billing.BillingMathTests.test_unsupported_retention_not_priced_as_zero) ... ok
+test_usage_component_totals_distinguish_unknown_zero_and_partial (test_billing.BillingMathTests.test_usage_component_totals_distinguish_unknown_zero_and_partial) ... ok
+test_zero_is_a_real_zero (test_billing.BillingMathTests.test_zero_is_a_real_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 0.061s
+
+OK
