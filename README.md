@@ -1,4 +1,21 @@
-# 轻续 Qingxu · Codex Token 工作台
+# 轻续 · Codex 上下文交接插件（0.1.0）
+
+轻续当前方向是一个 Codex 上下文交接插件：旧聊天说「保存交接」，同项目新聊天说「继续上次」。摘要由当前 Codex 聊天生成，不用复制粘贴、勾选选项或另填目标。它只保留保存交接与继续上次两件事，不展示 Token 用量或费用，不启动独立窗口或后台服务。
+
+两步用法：
+
+1. 在旧聊天说「保存交接」（或 `$qingxu-handoff:qingxu-save`），插件整理并保存交接文件，回复文件路径。
+2. 自己打开同项目新聊天，说「继续上次」（或 `$qingxu-handoff:qingxu-resume`，可附旧聊天给出的确切文件路径），新聊天读取交接后继续原任务。
+
+安装方式、存储路径、边界和验证范围见 [插件 README](plugins/qingxu-handoff/README.md)。
+
+**验证状态**：插件源码在 `plugins/qingxu-handoff/`，版本 0.1.0（实际源码 payload `775f6d0`）。真实 Codex App 中已完成：旧聊天「保存交接」并读回、同项目独立新聊天恢复并实际输出（执行的是合成任务，不是用户生产任务）；跨项目拒绝退出码 1；当前 Codex 官方安装与仅插件名自动加载通过。Windows 合成文件测试 22 项通过。额外已安装保存复测因 Codex 宿主额度限制中断，未生成新交接；多来源真实聊天交互未运行，不计通过；同项目多来源存取已有自动测试覆盖。发布身份与 CI 以 PR #5、[版本记录](docs/版本记录.md)和固定 Tag `qingxu-plugin-v0.1.0` 为准；本条随 PR 合 main 生效。证据见[发布结果](docs/verification/qingxu-plugin-0.1.0/release-result.json)，安装与边界见[插件 README](plugins/qingxu-handoff/README.md)。需当前 Codex 可正常发起对话，宿主额度耗尽会暂停生成/接续，插件不提供另一套模型额度。
+
+---
+
+# 历史桌面版：轻续 Qingxu · Codex Token 工作台
+
+> 以下为原 Windows 桌面版说明，按原文保留，仅作历史参考；它不是当前插件方向。版本号、安装包和验收记录均为该桌面版的当时状态，不代表已卸载或已移除。
 
 轻续是一个 Windows 本地工作台。它按项目和聊天呈现本机 Codex 的用量参考，提醒何时整理上下文，并把短交接保存为可在新会话读回的 Markdown。
 

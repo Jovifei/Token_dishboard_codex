@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Taipei",
+  "change_id": "QX-20261129-PLUGIN-01",
+  "base_commit": "f907ec05f55cd4c028816c7e739d14673db32a53",
+  "product": "qingxu-handoff",
+  "manifest_version": "0.1.0",
+  "status": "candidate",
+  "platform": "Windows",
+  "python": "3.14",
+  "codex_cli": "0.171.0-alpha.13.2",
+  "unittest": {
+    "total": 22,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "exit_code": 0
+  },
+  "skill_format_valid": 2,
+  "isolated_cli_install_exit_code": 0,
+  "native_plugin_read": {
+    "skills": [
+      "qingxu-handoff:qingxu-save",
+      "qingxu-handoff:qingxu-resume"
+    ],
+    "enabled": true
+  },
+  "fresh_package": {
+    "path": "install/plugins/Qingxu-Handoff-0.1.0-Codex-Plugin.zip",
+    "files": 11,
+    "bytes": 18450,
+    "sha256": "4178a3162fd00ec62208a966a89f3f705fb45d888ebbe188bfe434c87b74cadc",
+    "matches_isolated_installed_files": true,
+    "save_exit_code": 0,
+    "read_exit_code": 0,
+    "list_exit_code": 0,
+    "cross_project_read_exit_code": 1
+  },
+  "real_new_chat_execution_verified": false,
+  "installed_in_daily_codex": false,
+  "old_desktop_updated_this_change": false,
+  "knowledge_updated_to_plugin_release": false,
+  "remote_ci": "see PR checks",
+  "executor": "qiniu/deepseek/deepseek-v4.1-flash-1017",
+  "executor_identity_verified": true,
+  "executor_timeout_preserved_and_retried": true
+}

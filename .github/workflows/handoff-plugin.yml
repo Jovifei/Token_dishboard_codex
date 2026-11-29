@@ -1,0 +1,40 @@
+name: handoff-plugin
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**"
+      - "tests/test_handoff_plugin.py"
+      - "tools/package-handoff-plugin.py"
+      - "work/qingxu/sync.py"
+      - ".gitattributes"
+      - ".agents/plugins/marketplace.json"
+      - ".github/workflows/handoff-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare isolated temp directory
+        shell: pwsh
+        run: |
+          $dir = Join-Path "${{ github.workspace }}" ".plugin-test-tmp"
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          "TEMP=$dir" >> $env:GITHUB_ENV
+          "TMP=$dir" >> $env:GITHUB_ENV
+          "TMPDIR=$dir" >> $env:GITHUB_ENV
+          "PYTHONDONTWRITEBYTECODE=1" >> $env:GITHUB_ENV
+      - name: Run handoff plugin tests
+        run: python -m unittest discover -s tests -p test_handoff_plugin.py -v
