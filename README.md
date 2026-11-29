@@ -6,7 +6,7 @@
 
 [新版界面、交互规则与验收截图](docs/design/quiet/README.md)
 
-Windows x64 便携包位于 `install/`，解压后运行 `轻续.exe`。
+[下载 0.12.0-ui-rc3 Windows x64 便携包](install/Qingxu-0.12.0-ui-rc3-Windows-x64.zip)，完整解压后运行 `轻续.exe`；历史包保留在 `install/`。
 
 左侧「用量与费用」汇总本机请求。可运行 `Preview-Billing.cmd` 体验合成数据。[计费使用指南](docs/BILLING-USER-GUIDE.md) · [计费工程交接](docs/BILLING-HANDOFF.md) · [界面验收](docs/verification/0.11.3-rc1/README.md)
 
