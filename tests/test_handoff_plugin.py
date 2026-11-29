@@ -230,6 +230,15 @@ class HandoffPluginTests(unittest.TestCase):
                 self.assertIn("README.md", names)
                 self.assertIn(".agents/plugins/marketplace.json", names)
                 self.assertEqual(archive.read("README.md"), (PLUGIN / "README.md").read_bytes())
+                for name in names:
+                    if name.endswith("/"):
+                        continue
+                    if name == "README.md":
+                        source = PLUGIN / "README.md"
+                    else:
+                        source = ROOT / name
+                    self.assertTrue(source.is_file(), f"打包成员缺少源文件: {name}")
+                    self.assertEqual(archive.read(name), source.read_bytes(), f"打包成员与源文件字节不一致: {name}")
             self.assertEqual([n for n in names if n.lower().endswith((".jsonl", ".sqlite", ".sqlite3", ".exe"))
                               or "data" in n.lower().split("/")], [])
             existing = out / "existing.zip"
