@@ -526,6 +526,29 @@ class BillingGuiTests(unittest.TestCase):
     def test_stale_empty_snapshot_does_not_override_new_source(self):
         self._check_stale_empty_snapshot(change_source=True)
 
+    def test_snapshot_waits_for_current_caption_width_before_scan(self):
+        panel=self.panel
+        presented=threading.Event()
+        panel.snapshot_presented=presented
+        panel.snapshot_as_of='11-29 12:00'
+        title=panel.chart_title
+        title.configure(text='截至 11-29 12:00 · 暂无 · 核对中')
+        deadline=time.monotonic()+1
+        with patch.object(title,'winfo_ismapped',return_value=True), \
+                patch.object(panel.canvas,'winfo_rooty',return_value=0), \
+                patch.object(panel.canvas,'winfo_height',return_value=1000), \
+                patch.object(title,'winfo_rooty',return_value=10), \
+                patch.object(title,'winfo_height',return_value=20), \
+                patch.object(title,'winfo_reqwidth',return_value=1):
+            with patch.object(title,'winfo_width',return_value=1):
+                panel._release_after_preview(presented,deadline)
+            self.assertFalse(presented.is_set())
+            self.assertIsNotNone(panel.snapshot_release_job)
+            panel._cancel_snapshot_release()
+            with patch.object(title,'winfo_width',return_value=1000):
+                panel._release_after_preview(presented,deadline)
+            self.assertTrue(presented.is_set())
+
     def test_snapshot_error_releases_scan_after_ui_processing(self):
         started=threading.Event()
         row=self.r1

@@ -610,6 +610,11 @@ class WorkbenchStatisticsScalingTests(unittest.TestCase):
                 face=font.Font(root=root,font=label.cget('font'))
                 trace['release'].append({'at':time.monotonic(),'text':text,
                                          'text_width':face.measure(text),'label_width':label.winfo_width(),
+                                         'label_requested_width':label.winfo_reqwidth(),
+                                         'header_width':label.master.winfo_width(),
+                                         'header_children':[(child.winfo_class(),child.winfo_width(),
+                                                             child.winfo_reqwidth(),bool(child.winfo_ismapped()))
+                                                            for child in label.master.winfo_children()],
                                          'geometry':native_geometry()})
                 return release_scan(presented)
 

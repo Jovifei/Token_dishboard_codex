@@ -832,9 +832,13 @@ class BillingPanel(ttk.Frame):
             self._release_initial_scan(presented)
             return
         title=self.chart_title
+        caption_font=(title.cget('font') or ttk.Style(title).lookup(title.cget('style'),'font')
+                      or 'TkDefaultFont')
+        caption_width=int(self.tk.call('font','measure',caption_font,'-displayof',title._w,title.cget('text')))
         top=self.canvas.winfo_rooty()
         bottom=top+self.canvas.winfo_height()
         visible=(title.winfo_ismapped() and self.canvas.winfo_height()>1 and
+                 title.winfo_width()>=caption_width and
                  title.winfo_rooty()>=top and title.winfo_rooty()+title.winfo_height()<=bottom)
         if self.snapshot_as_of is None or visible or time.monotonic()>=deadline:
             self._release_initial_scan(presented)
