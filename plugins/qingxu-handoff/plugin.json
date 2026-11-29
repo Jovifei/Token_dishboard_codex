@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "qingxu-handoff",
+  "version": "0.1.0",
+  "description": "轻续：在旧聊天保存短交接，在同项目新聊天继续。仅上下文交接。",
+  "author": {"name": "Jovi"},
+  "repository": "https://github.com/Jovifei/Token_dishboard_codex",
+  "license": "MIT",
+  "keywords": ["codex", "handoff", "context"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "轻续 · 上下文交接",
+        "shortDescription": "旧聊保存，新聊接着做",
+        "longDescription": "直接使用当前聊天整理交接，绑定项目目录保存并读回。没有用量统计、独立窗口或后台服务。",
+        "developerName": "Jovi",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "defaultPrompt": ["保存当前聊天的工作交接", "读取交接，继续当前项目"]
+      }
+    }
+  }
+}

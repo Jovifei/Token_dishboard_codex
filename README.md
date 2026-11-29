@@ -1,4 +1,21 @@
-# 轻续 Qingxu · Codex Token 工作台
+# 轻续 · Codex 上下文交接插件（0.1.0 候选）
+
+轻续当前方向是一个 Codex 上下文交接插件：旧聊天说「保存交接」，同项目新聊天说「继续上次」。摘要由当前 Codex 聊天生成，不用复制粘贴、勾选选项或另填目标。它只保留保存交接与继续上次两件事，不展示 Token 用量或费用，不启动独立窗口或后台服务。
+
+两步用法：
+
+1. 在旧聊天说「保存交接」（或 `$qingxu-handoff:qingxu-save`），插件整理并保存交接文件，回复文件路径。
+2. 自己打开同项目新聊天，说「继续上次」（或 `$qingxu-handoff:qingxu-resume`，可附旧聊天给出的确切文件路径），新聊天读取交接后继续原任务。
+
+安装方式、存储路径、边界和验证范围见 [插件 README](plugins/qingxu-handoff/README.md)。
+
+**验证状态**：插件源码在 `plugins/qingxu-handoff/`，版本 0.1.0 候选。已如实完成：Windows 合成文件测试 22 项、官方 CLI 隔离安装识别、通过官方app-server的`plugin/read`接口发现「保存交接」「继续上次」两个技能；这不是实际新聊天执行。真实新聊天中生成摘要并读取执行尚未验证，因此不宣称所有测试通过，也未发布到 main、未安装到当前 Codex App。本机 `codex` 命令是 Magpie 包装，正式安装应使用官方 `codex.exe`，详见[插件 README](plugins/qingxu-handoff/README.md)。
+
+---
+
+# 历史桌面版：轻续 Qingxu · Codex Token 工作台
+
+> 以下为原 Windows 桌面版说明，按原文保留，仅作历史参考；它不是当前插件方向。版本号、安装包和验收记录均为该桌面版的当时状态，不代表已卸载或已移除。
 
 轻续是一个 Windows 本地工作台。它按项目和聊天呈现本机 Codex 的用量参考，提醒何时整理上下文，并把短交接保存为可在新会话读回的 Markdown。
 
