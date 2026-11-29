@@ -534,6 +534,7 @@ class WorkbenchTests(unittest.TestCase):
             self.assertLessEqual(widget.winfo_rooty() + widget.winfo_height(), bottom)
 
 class WorkbenchStatisticsScalingTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Native HWND visibility requires Windows")
     def test_today_empty_snapshot_visible_before_scan_with_workbench_theme(self):
         with tempfile.TemporaryDirectory(prefix='qingxu-empty-preview-') as folder:
             fixture=demo.create(Path(folder)/'fixture')

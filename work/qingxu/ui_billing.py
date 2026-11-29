@@ -1460,7 +1460,7 @@ class BillingPanel(ttk.Frame):
         available=tree.winfo_width()-4
         padding=16
         if available>1:
-            padding=max(8,min(16,(available-sum(widths.values()))//len(widths)))
+            padding=max(4,min(16,(available-sum(widths.values()))//len(widths)))
             overflow=sum(widths.values())+padding*len(widths)-available
             if overflow>0:
                 widths['model']=max(model_heading_width,widths['model']-overflow)
