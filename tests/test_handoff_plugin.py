@@ -33,7 +33,7 @@ def prompt_paths(prompt):
             index = start + 1
             continue
         if isinstance(value, str) and Path(value).is_absolute():
-            paths.append(value)
+            paths.append(str(Path(value)))
     if len(paths) != 2:
         raise AssertionError(f"恢复提示中应恰有两个 JSON 路径字符串，实际为 {len(paths)}")
     return paths
@@ -224,8 +224,8 @@ class HandoffPluginTests(unittest.TestCase):
         self.assertNotEqual(parent["metadata"]["project_key"], child["metadata"]["project_key"])
         self.assertEqual(prompt_paths(parent["resume_prompt"]), [str(parent_path), parent["file"]])
         self.assertEqual(prompt_paths(child["resume_prompt"]), [str(child_path), child["file"]])
-        self.assertIn(json.dumps(str(child_path), ensure_ascii=False), child["resume_prompt"])
-        self.assertNotIn(json.dumps(str(parent_path), ensure_ascii=False), child["resume_prompt"])
+        self.assertIn(json.dumps(child_path.as_posix(), ensure_ascii=False), child["resume_prompt"])
+        self.assertNotIn(json.dumps(parent_path.as_posix(), ensure_ascii=False), child["resume_prompt"])
         with self.assertRaises(ValueError):
             handoff.load(self.project, child["file"], self.store)
         with self.assertRaises(ValueError):
@@ -273,6 +273,43 @@ class HandoffPluginTests(unittest.TestCase):
                                capture_output=True, text=True, cwd=str(self.project), timeout=20)
         self.assertEqual(wrong.returncode, 1)
         self.assertEqual(json.loads(wrong.stdout)["status"], "ERROR")
+
+    def test_generated_slash_paths_survive_message_copy_and_read(self):
+        saved = self.save()
+        prompt = saved["resume_prompt"]
+        # Reproduce the observed extra Markdown escapes and line continuations.
+        copied = prompt.replace("\\\\", "\\\\\\").replace("\n", "\\\n")
+        paths = prompt_paths(copied)
+        self.assertEqual(paths, [str(self.project.resolve()), saved["file"]])
+        for line in prompt.splitlines():
+            if "（JSON字符串）：" in line:
+                path = json.loads(line.split("：", 1)[1])
+                self.assertEqual(path, Path(path).as_posix())
+                self.assertNotIn("\\", path)
+        read = subprocess.run([sys.executable, str(PLUGIN / "scripts/handoff.py"), "read",
+                               "--project", paths[0], "--file", paths[1], "--store", str(self.store)],
+                              cwd=self.other, capture_output=True, text=True, timeout=20)
+        self.assertEqual(read.returncode, 0, read.stderr)
+        self.assertEqual(json.loads(read.stdout)["status"], "READ_VERIFIED")
+
+    @unittest.skipUnless(os.name == "nt", "Native Windows path escaping regression")
+    def test_damaged_legacy_message_does_not_mean_file_was_lost(self):
+        worktree = self.project / "new" / "test" / "update"
+        worktree.mkdir(parents=True)
+        saved = handoff.save(worktree, self.input, "legacy-copy", self.store)
+        original = json.dumps(str(worktree.resolve()))
+        copied = original.replace("\\\\", "\\\\\\")
+        try:
+            decoded = json.loads(copied)
+        except json.JSONDecodeError:
+            decoded = None
+        self.assertNotEqual(decoded, str(worktree.resolve()))
+        # Use the explicitly known directory, never guess/decode a damaged path.
+        read = subprocess.run([sys.executable, str(PLUGIN / "scripts/handoff.py"), "read",
+                               "--project", str(worktree), "--file", saved["file"],
+                               "--store", str(self.store)], capture_output=True, text=True, timeout=20)
+        self.assertEqual(read.returncode, 0, read.stderr)
+        self.assertEqual(json.loads(read.stdout)["status"], "READ_VERIFIED")
 
     def test_old_handoff_read_generates_prompt_without_rewriting_file(self):
         saved = self.save()

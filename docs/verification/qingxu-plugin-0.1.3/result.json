@@ -1,0 +1,45 @@
+{
+  "version": "0.1.3",
+  "change_id": "QX-20261206-PLUGIN-01",
+  "windows_tests": {
+    "total": 28,
+    "exit_code": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_model_test": {
+    "ephemeral": true,
+    "real_model": true,
+    "synthetic_only": true,
+    "marker_disclosed_to_new_model": false,
+    "exit_code": 0,
+    "marker_matches": true,
+    "read_verified_in_trace": true,
+    "installed_helper_in_trace": true,
+    "pass": true
+  },
+  "completed_installed_read_command_exit_code": 0,
+  "existing_original_read_verified": true,
+  "original_unchanged": true,
+  "cache_equals_zip": true,
+  "unrelated_config_preserved": true,
+  "package": {
+    "file": "E:\\project\\token_dasboard\\install\\plugins\\Qingxu-Handoff-0.1.3-Codex-Plugin.zip",
+    "bytes": 21750,
+    "sha256": "1f71adfdfdb09226165e6b4aeecaa99894250a798b5626972262ab6a56d99562",
+    "files": [
+      ".agents/plugins/marketplace.json",
+      "LICENSE",
+      "README.md",
+      "plugins/qingxu-handoff/README.md",
+      "plugins/qingxu-handoff/plugin.json",
+      "plugins/qingxu-handoff/scripts/handoff.py",
+      "plugins/qingxu-handoff/scripts/sync.py",
+      "plugins/qingxu-handoff/skills/qingxu-resume/SKILL.md",
+      "plugins/qingxu-handoff/skills/qingxu-resume/agents/openai.yaml",
+      "plugins/qingxu-handoff/skills/qingxu-save/SKILL.md",
+      "plugins/qingxu-handoff/skills/qingxu-save/agents/openai.yaml"
+    ]
+  }
+}
