@@ -1,4 +1,4 @@
-# 轻续 · Codex 上下文交接插件（0.1.2）
+# 轻续 · Codex 上下文交接插件（0.1.3）
 
 轻续当前方向是一个 Codex 上下文交接插件：手动选择保存或输入 `$qingxu-handoff:qingxu-save`，旧聊完成后到同项目新 chat 粘贴它返回的完整接续句，不要填写摘要/目标。普通讨论、继续或提醒不授权写文件。它只保留保存交接与继续上次两件事，不展示 Token 用量或费用，不启动独立窗口或后台服务。
 
@@ -9,7 +9,9 @@
 
 安装方式、存储路径、边界和验证范围见 [插件 README](plugins/qingxu-handoff/README.md)。
 
-**当前修正版 0.1.2**：脚本在校验成功后生成完整 `resume_prompt`，自动带保存绑定的项目/工作树与文件路径；新聊不再依赖默认父目录。Windows26项、已安装脚本的父目录→子工作树CLI流程及两份用户原交接只读核验通过；真实模型新聊天本轮未额外运行。[安装包](install/plugins/Qingxu-Handoff-0.1.2-Codex-Plugin.zip) · [0.1.2验收](docs/verification/qingxu-plugin-0.1.2/README.md)。
+**当前修正版 0.1.3**：Windows接续指令使用`E:/...`路径，避免消息复制重复转义。Windows28项、安装后原生Codex合成新会话实际read及标记核对通过；用户失败原交接只读验证完整。[安装包](install/plugins/Qingxu-Handoff-0.1.3-Codex-Plugin.zip) · [验收](docs/verification/qingxu-plugin-0.1.3/README.md)。
+
+**历史修正版 0.1.2**：脚本在校验成功后生成完整 `resume_prompt`，自动带保存绑定的项目/工作树与文件路径；新聊不再依赖默认父目录。Windows26项、已安装脚本的父目录→子工作树CLI流程及两份用户原交接只读核验通过；真实模型新聊天本轮未额外运行。[安装包](install/plugins/Qingxu-Handoff-0.1.2-Codex-Plugin.zip) · [0.1.2验收](docs/verification/qingxu-plugin-0.1.2/README.md)。
 
 **历史修正版 0.1.1**：两个技能均关闭自动匹配，仅明确调用才执行。Windows 22 项回归、技能格式与已安装缓存核对通过；本轮未额外发起真实模型推理。[下载安装包](install/plugins/Qingxu-Handoff-0.1.1-Codex-Plugin.zip) · [0.1.1 验收](docs/verification/qingxu-plugin-0.1.1/README.md)。
 

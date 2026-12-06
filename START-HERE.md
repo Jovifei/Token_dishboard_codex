@@ -1,6 +1,6 @@
 # 轻续 Qingxu · 新聊天接手
 
-## 当前入口：Codex 上下文交接插件（0.1.2）
+## 当前入口：Codex 上下文交接插件（0.1.3）
 
 当前方向是 Codex 上下文交接插件，入口文档为 [插件 README](plugins/qingxu-handoff/README.md)，清单为 [plugin.json](plugins/qingxu-handoff/plugin.json)。用法只有两步：旧聊天手动选择保存或输入 `$qingxu-handoff:qingxu-save`，旧聊完成后到同项目新 chat 粘贴它返回的完整接续句，不要填写摘要/目标；普通讨论、继续或提醒不授权写文件。不展示 Token 用量或费用，不启动独立窗口或后台服务。
 
@@ -9,7 +9,9 @@
 - 新插件源码（当前方向）：`plugins/qingxu-handoff/`
 - 旧 Windows 桌面版源码（历史，仅作参考）：`work/qingxu/`
 
-当前 0.1.2：脚本生成含确切项目/工作树及文件路径的完整接续指令，技能原样返回并优先采用显式工作树；26项Windows回归、安装后CLI及两份原交接只读核验通过，真实模型新聊本轮未额外运行。见[验收](docs/verification/qingxu-plugin-0.1.2/README.md)。
+当前 0.1.3：Windows消息路径改为正斜杠，保存以代码块返回，接续不把整段Markdown当JSON预验；28项Windows回归和已安装原生Codex合成新会话read/标记核验通过，原报错文件未损坏。见[验收](docs/verification/qingxu-plugin-0.1.3/README.md)。
+
+历史 0.1.2：脚本生成含确切项目/工作树及文件路径的完整接续指令，技能原样返回并优先采用显式工作树；26项Windows回归、安装后CLI及两份原交接只读核验通过，真实模型新聊本轮未额外运行。见[验收](docs/verification/qingxu-plugin-0.1.2/README.md)。
 
 历史 0.1.1：两个技能关闭自动匹配，只在明确调用时执行；Windows22项、格式和安装缓存核对通过，未额外运行真实模型推理。
 
